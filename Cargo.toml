@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+exclude = ["fuzz"]
 
 [workspace.package]
 version = "0.1.0"
@@ -20,8 +21,9 @@ idna = "1"
 base64 = "0.22"
 num-bigint = "0.4"
 
-# The framework, when a crate needs it (add `laravel-rust.workspace = true` to that crate):
-# laravel-rust = { version = "0.3", default-features = false }
+laravel-rust = { version = "0.3", default-features = false }
+tracing = "0.1"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "deny"

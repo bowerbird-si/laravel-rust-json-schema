@@ -59,12 +59,12 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-json-schema/blob/ma
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-json-schema` | none | — | — | 1.99 |
+| `laravel-rust-json-schema` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
 | `laravel-rust-json-schema-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-28 tests · 129 PHP fixtures (counted by `kit readme`)
+38 tests · 129 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

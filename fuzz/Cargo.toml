@@ -1,0 +1,27 @@
+[package]
+name = "laravel-rust-json-schema-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+laravel-rust-json-schema-core = { path = "../crates/laravel-rust-json-schema-core" }
+serde_json = "1.0.157"
+
+[[bin]]
+name = "validate_untrusted"
+path = "fuzz_targets/validate_untrusted.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parse_pointer_and_uri"
+path = "fuzz_targets/parse_pointer_and_uri.rs"
+test = false
+doc = false
+bench = false

@@ -90,18 +90,54 @@ impl Validator {
         };
         let strict = mode.contains(CheckMode::STRICT);
         let (root, local) = index(PROVIDED, schema, strict.then_some(self.dialect), Some(!strict))?;
+        self.evaluate_root(value, &root, &local, mode)
+    }
+
+    /// Checks a copy of a document against a schema added with PHP's `SchemaStorage::addSchema`.
+    ///
+    /// The registered schema retains its base URI for relative references. The entry
+    /// URI must identify a registered resource, alias, or fragment.
+    ///
+    /// ```
+    /// # use laravel_rust_json_schema_core::{SchemaStorage, Validator};
+    /// # use serde_json::json;
+    /// let mut storage = SchemaStorage::new();
+    /// let uri = "https://example.test/quantity";
+    /// storage.add_schema(uri, json!({"type": "integer"}))?;
+    /// let mut validator = Validator::new().with_storage(storage);
+    /// assert!(validator.check_ref(&json!(3), uri)?.is_empty());
+    /// # Ok::<(), laravel_rust_json_schema_core::SchemaError>(())
+    /// ```
+    pub fn check_ref(&mut self, value: &Value, schema_uri: &str) -> Result<ErrorContext, SchemaError> {
+        self.reset();
+        self.storage.limits.check_instance(value)?;
+        let root = self.storage.lookup_registered(schema_uri)?;
+        self.storage.limits.check_schema(root.value())?;
+        self.evaluate_root(&mut value.clone(), &root, &Resources::new(), self.mode)
+    }
+
+    fn evaluate_root(
+        &mut self,
+        value: &mut Value,
+        root: &Node,
+        local: &Resources,
+        mode: CheckMode,
+    ) -> Result<ErrorContext, SchemaError> {
         let mut evaluator = Evaluator {
+            limits: self.storage.limits,
             storage: &mut self.storage,
-            local: &local,
-            limits,
+            local,
             mode,
             context: ErrorContext::DOCUMENT_VALIDATION,
-            state: EvaluationState::default(),
+            state: EvaluationState {
+                dialect: self.dialect,
+                ..EvaluationState::default()
+            },
         };
         if mode.contains(CheckMode::VALIDATE_SCHEMA) && root.value().is_object() {
-            evaluator.validate_schema(&root)?;
+            evaluator.validate_schema(root)?;
         }
-        evaluator.eval(&root, value)?;
+        evaluator.eval(root, value)?;
         let mut seen = HashSet::new();
         self.errors = evaluator.state.errors;
         self.errors.retain(|error| seen.insert(error.clone()));

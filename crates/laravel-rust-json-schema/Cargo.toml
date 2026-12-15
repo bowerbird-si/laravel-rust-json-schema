@@ -3,8 +3,8 @@ name = "laravel-rust-json-schema"
 description = "Rust port of justinrainbow/json-schema: JSON Schema validation for drafts 3, 4, 6, 7, and 2019-09 with $ref resolution, format assertions, and type coercion. Community package, not affiliated with Laravel."
 documentation = "https://docs.rs/laravel-rust-json-schema"
 readme = "README.md"
-keywords = ["laravel", "json-schema", "justinrainbow"]
-categories = ["web-programming"]
+keywords = ["laravel", "json-schema", "validation", "justinrainbow", "schema"]
+categories = ["encoding", "web-programming"]
 include = ["src/**", "examples/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
 version.workspace = true
 edition.workspace = true
@@ -15,6 +15,15 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+laravel-rust.workspace = true
+laravel-rust-json-schema-core = { version = "0.1.0", path = "../laravel-rust-json-schema-core" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { version = "1", default-features = false, features = ["macros", "rt-multi-thread"] }
 
 [lints]
 workspace = true

@@ -8,6 +8,20 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod config;
+mod provider;
+mod rule;
+mod service;
+
+pub use config::{ConfigError, DEFAULT_VALIDATION_MESSAGE, JsonSchemaConfig};
+pub use laravel_rust_json_schema_core::{
+    CheckMode, ConstraintError, Draft, ErrorContext, JsonPointer, SchemaError, SchemaRetriever,
+    SchemaStorage, SecurityLimits, UriParts, UriResolver, ValidationError, Validator,
+};
+pub use provider::JsonSchemaServiceProvider;
+pub use rule::JsonSchema;
+pub use service::JsonSchemaService;
+
 /// The version of this crate.
 ///
 /// ```

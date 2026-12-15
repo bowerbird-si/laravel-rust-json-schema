@@ -172,6 +172,15 @@ impl SchemaStorage {
         }
     }
 
+    pub(crate) fn lookup_registered(&mut self, uri: &str) -> Result<Node, SchemaError> {
+        let registered = |key| self.registrations.contains_key(key) || self.resources.contains_key(key);
+        let base = uri.split_once('#').map_or(uri, |(base, _)| base);
+        if !registered(strip_empty_fragment(uri)) && !registered(base) {
+            return Err(SchemaError::ResourceNotFound(uri.into()));
+        }
+        self.lookup(uri, &Resources::new())
+    }
+
     pub(crate) fn lookup(&mut self, uri: &str, local: &Resources) -> Result<Node, SchemaError> {
         let key = strip_empty_fragment(uri);
         if let Some(node) = self.find(key, local) {
