@@ -244,9 +244,26 @@ function runValidateCase(object $case, array $modeMap, array $draftMap): array
         );
     }
 
+    $inputSpec = [
+        'data' => json_decode($dataJson, false, 512, JSON_THROW_ON_ERROR),
+        'schema' => $omitSchema ? null : json_decode(json_encode($case->schema, JSON_THROW_ON_ERROR), false, 512, JSON_THROW_ON_ERROR),
+        'modes' => array_values($modes),
+        'default_dialect' => $case->default_dialect ?? null,
+        'predefined_schemas' => $case->predefined_schemas ?? new \stdClass(),
+        'omit_schema' => $omitSchema,
+        'assoc_data' => $useAssocData,
+        'method' => $method,
+        'expect_exception' => $expectException,
+    ];
+    if (isset($case->second_data)) {
+        $inputSpec['second_data'] = $case->second_data;
+    }
+
     return [
         'id' => $case->id,
         'ability' => $case->ability,
+        'kind' => 'validate',
+        'input' => $inputSpec,
         'valid' => $exceptionClass === null ? $validator->isValid() : false,
         'error_mask' => $errorMask,
         'num_errors' => $validator->numErrors(),
@@ -271,6 +288,11 @@ function runJsonPointerCase(object $case): array
     return [
         'id' => $case->id,
         'ability' => $case->ability,
+        'kind' => 'json_pointer',
+        'input' => [
+            'pointer' => $case->input,
+            'append' => $case->append ?? [],
+        ],
         'filename' => $pointer->getFilename(),
         'property_paths' => $pointer->getPropertyPaths(),
         'property_path_string' => $pointer->getPropertyPathAsString(),
@@ -290,6 +312,11 @@ function runUriResolveCase(object $case): array
     return [
         'id' => $case->id,
         'ability' => $case->ability,
+        'kind' => 'uri_resolve',
+        'input' => [
+            'uri' => $case->uri,
+            'base' => $case->base ?? null,
+        ],
         'resolved' => $resolved,
         'scheme' => $parsed['scheme'] ?? null,
         'authority' => $parsed['authority'] ?? null,

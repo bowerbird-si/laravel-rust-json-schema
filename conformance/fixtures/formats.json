@@ -4,6 +4,23 @@
         {
             "id": "format-date-valid",
             "ability": "format.date_time",
+            "kind": "validate",
+            "input": {
+                "data": "2026-12-15",
+                "schema": {
+                    "type": "string",
+                    "format": "date"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -14,6 +31,23 @@
         {
             "id": "format-date-invalid-leap",
             "ability": "format.date_time",
+            "kind": "validate",
+            "input": {
+                "data": "2025-02-29",
+                "schema": {
+                    "type": "string",
+                    "format": "date"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -32,6 +66,23 @@
         {
             "id": "format-time-normal-valid",
             "ability": "format.date_time",
+            "kind": "validate",
+            "input": {
+                "data": "14:30:00",
+                "schema": {
+                    "type": "string",
+                    "format": "time"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -42,6 +93,24 @@
         {
             "id": "format-time-draft7-offset-valid",
             "ability": "format.date_time",
+            "kind": "validate",
+            "input": {
+                "data": "14:30:00Z",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "format": "time"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -52,6 +121,24 @@
         {
             "id": "format-time-draft7-missing-offset-invalid",
             "ability": "format.date_time",
+            "kind": "validate",
+            "input": {
+                "data": "14:30:00",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "format": "time"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -70,6 +157,23 @@
         {
             "id": "format-datetime-rfc3339-valid",
             "ability": "format.date_time",
+            "kind": "validate",
+            "input": {
+                "data": "2026-12-15T06:00:00+01:00",
+                "schema": {
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -80,6 +184,23 @@
         {
             "id": "format-datetime-rfc3339-invalid",
             "ability": "format.date_time",
+            "kind": "validate",
+            "input": {
+                "data": "2026-13-40T99:00:00Z",
+                "schema": {
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -98,6 +219,23 @@
         {
             "id": "format-utc-millisec-valid",
             "ability": "format.date_time",
+            "kind": "validate",
+            "input": {
+                "data": "1765778400",
+                "schema": {
+                    "type": "string",
+                    "format": "utc-millisec"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -108,6 +246,24 @@
         {
             "id": "format-duration-draft2019-valid",
             "ability": "format.date_time",
+            "kind": "validate",
+            "input": {
+                "data": "P1Y2M3DT4H5M6S",
+                "schema": {
+                    "$schema": "https://json-schema.org/draft/2019-09/schema",
+                    "type": "string",
+                    "format": "duration"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft2019-09",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -118,6 +274,24 @@
         {
             "id": "format-duration-draft2019-invalid",
             "ability": "format.date_time",
+            "kind": "validate",
+            "input": {
+                "data": "P",
+                "schema": {
+                    "$schema": "https://json-schema.org/draft/2019-09/schema",
+                    "type": "string",
+                    "format": "duration"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft2019-09",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -136,6 +310,23 @@
         {
             "id": "format-email-valid",
             "ability": "format.email_hostname",
+            "kind": "validate",
+            "input": {
+                "data": "user@example.com",
+                "schema": {
+                    "type": "string",
+                    "format": "email"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -146,6 +337,23 @@
         {
             "id": "format-email-invalid",
             "ability": "format.email_hostname",
+            "kind": "validate",
+            "input": {
+                "data": "not-an-email",
+                "schema": {
+                    "type": "string",
+                    "format": "email"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -164,6 +372,24 @@
         {
             "id": "format-idn-email-draft7-valid",
             "ability": "format.email_hostname",
+            "kind": "validate",
+            "input": {
+                "data": "üser@example.test",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "format": "idn-email"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -174,6 +400,23 @@
         {
             "id": "format-hostname-valid",
             "ability": "format.email_hostname",
+            "kind": "validate",
+            "input": {
+                "data": "api.example.test",
+                "schema": {
+                    "type": "string",
+                    "format": "hostname"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -184,6 +427,23 @@
         {
             "id": "format-hostname-invalid",
             "ability": "format.email_hostname",
+            "kind": "validate",
+            "input": {
+                "data": "-bad..host",
+                "schema": {
+                    "type": "string",
+                    "format": "hostname"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -202,6 +462,24 @@
         {
             "id": "format-idn-hostname-draft7-valid",
             "ability": "format.email_hostname",
+            "kind": "validate",
+            "input": {
+                "data": "bücher.example.test",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "format": "idn-hostname"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -212,6 +490,23 @@
         {
             "id": "format-ipv4-valid",
             "ability": "format.ip",
+            "kind": "validate",
+            "input": {
+                "data": "192.0.2.1",
+                "schema": {
+                    "type": "string",
+                    "format": "ipv4"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -222,6 +517,23 @@
         {
             "id": "format-ipv4-invalid",
             "ability": "format.ip",
+            "kind": "validate",
+            "input": {
+                "data": "999.0.2.1",
+                "schema": {
+                    "type": "string",
+                    "format": "ipv4"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -240,6 +552,23 @@
         {
             "id": "format-ipv6-valid",
             "ability": "format.ip",
+            "kind": "validate",
+            "input": {
+                "data": "2001:db8::1",
+                "schema": {
+                    "type": "string",
+                    "format": "ipv6"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -250,6 +579,23 @@
         {
             "id": "format-ipv6-invalid",
             "ability": "format.ip",
+            "kind": "validate",
+            "input": {
+                "data": "2001:db8:::1",
+                "schema": {
+                    "type": "string",
+                    "format": "ipv6"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -268,6 +614,23 @@
         {
             "id": "format-uri-valid",
             "ability": "format.uri",
+            "kind": "validate",
+            "input": {
+                "data": "https://example.test/items?page=1#top",
+                "schema": {
+                    "type": "string",
+                    "format": "uri"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -278,6 +641,23 @@
         {
             "id": "format-uri-invalid",
             "ability": "format.uri",
+            "kind": "validate",
+            "input": {
+                "data": "/relative/path",
+                "schema": {
+                    "type": "string",
+                    "format": "uri"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -296,6 +676,23 @@
         {
             "id": "format-uri-reference-relative-valid",
             "ability": "format.uri",
+            "kind": "validate",
+            "input": {
+                "data": "/relative/path#frag",
+                "schema": {
+                    "type": "string",
+                    "format": "uri-reference"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -306,6 +703,24 @@
         {
             "id": "format-iri-draft7-valid",
             "ability": "format.uri",
+            "kind": "validate",
+            "input": {
+                "data": "https://example.test/café",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "format": "iri"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -316,6 +731,24 @@
         {
             "id": "format-iri-reference-draft7-valid",
             "ability": "format.uri",
+            "kind": "validate",
+            "input": {
+                "data": "café/menu#item",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "format": "iri-reference"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -326,6 +759,24 @@
         {
             "id": "format-uri-template-draft7-valid",
             "ability": "format.uri",
+            "kind": "validate",
+            "input": {
+                "data": "https://example.test/users/{id}{?lang}",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "format": "uri-template"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -336,6 +787,24 @@
         {
             "id": "format-uri-template-draft7-invalid",
             "ability": "format.uri",
+            "kind": "validate",
+            "input": {
+                "data": "https://example.test/users/{unclosed",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "format": "uri-template"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -354,6 +823,24 @@
         {
             "id": "format-json-pointer-draft7-valid",
             "ability": "format.pointer",
+            "kind": "validate",
+            "input": {
+                "data": "/a~1b/c~0d/0",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "format": "json-pointer"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -364,6 +851,24 @@
         {
             "id": "format-json-pointer-draft7-invalid",
             "ability": "format.pointer",
+            "kind": "validate",
+            "input": {
+                "data": "/bad~2escape",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "format": "json-pointer"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -382,6 +887,24 @@
         {
             "id": "format-relative-json-pointer-draft7-valid",
             "ability": "format.pointer",
+            "kind": "validate",
+            "input": {
+                "data": "1/foo/0",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "format": "relative-json-pointer"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -392,6 +915,24 @@
         {
             "id": "format-uuid-draft2019-valid",
             "ability": "format.uuid_regex",
+            "kind": "validate",
+            "input": {
+                "data": "550e8400-e29b-41d4-a716-446655440000",
+                "schema": {
+                    "$schema": "https://json-schema.org/draft/2019-09/schema",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft2019-09",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -402,6 +943,24 @@
         {
             "id": "format-uuid-draft2019-invalid",
             "ability": "format.uuid_regex",
+            "kind": "validate",
+            "input": {
+                "data": "not-a-uuid",
+                "schema": {
+                    "$schema": "https://json-schema.org/draft/2019-09/schema",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft2019-09",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -420,6 +979,23 @@
         {
             "id": "format-regex-valid",
             "ability": "format.uuid_regex",
+            "kind": "validate",
+            "input": {
+                "data": "^[a-z]+$",
+                "schema": {
+                    "type": "string",
+                    "format": "regex"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -430,6 +1006,23 @@
         {
             "id": "format-regex-invalid",
             "ability": "format.uuid_regex",
+            "kind": "validate",
+            "input": {
+                "data": "[unclosed",
+                "schema": {
+                    "type": "string",
+                    "format": "regex"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -448,6 +1041,23 @@
         {
             "id": "format-legacy-color-valid",
             "ability": "format.legacy_draft3",
+            "kind": "validate",
+            "input": {
+                "data": "#ff00aa",
+                "schema": {
+                    "type": "string",
+                    "format": "color"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -458,6 +1068,23 @@
         {
             "id": "format-legacy-style-valid",
             "ability": "format.legacy_draft3",
+            "kind": "validate",
+            "input": {
+                "data": "color: red; font-size: 12px;",
+                "schema": {
+                    "type": "string",
+                    "format": "style"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -468,6 +1095,23 @@
         {
             "id": "format-legacy-phone-valid",
             "ability": "format.legacy_draft3",
+            "kind": "validate",
+            "input": {
+                "data": "+555 555 0100",
+                "schema": {
+                    "type": "string",
+                    "format": "phone"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -478,6 +1122,23 @@
         {
             "id": "format-unknown-passes",
             "ability": "format.unknown",
+            "kind": "validate",
+            "input": {
+                "data": "literally anything",
+                "schema": {
+                    "type": "string",
+                    "format": "custom-unregistered-format"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,

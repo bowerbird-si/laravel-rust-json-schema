@@ -4,6 +4,32 @@
         {
             "id": "mode-normal-valid-basic",
             "ability": "mode.normal",
+            "kind": "validate",
+            "input": {
+                "data": {
+                    "count": 3
+                },
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "count": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "count"
+                    ]
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -16,6 +42,22 @@
         {
             "id": "mode-type-cast-empty-array-as-object",
             "ability": "mode.type_cast",
+            "kind": "validate",
+            "input": {
+                "data": [],
+                "schema": {
+                    "type": "object"
+                },
+                "modes": [
+                    "type_cast"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": true,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -26,6 +68,52 @@
         {
             "id": "mode-coerce-types-primitives",
             "ability": "mode.coerce_types",
+            "kind": "validate",
+            "input": {
+                "data": {
+                    "flag": "true",
+                    "count": "42",
+                    "ratio": "3.5",
+                    "label": 100,
+                    "tags": "solo",
+                    "nothing": ""
+                },
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "flag": {
+                            "type": "boolean"
+                        },
+                        "count": {
+                            "type": "integer"
+                        },
+                        "ratio": {
+                            "type": "number"
+                        },
+                        "label": {
+                            "type": "string"
+                        },
+                        "tags": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "nothing": {
+                            "type": "null"
+                        }
+                    }
+                },
+                "modes": [
+                    "coerce_types"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -45,6 +133,31 @@
         {
             "id": "mode-coerce-types-single-element-array",
             "ability": "mode.coerce_types",
+            "kind": "validate",
+            "input": {
+                "data": {
+                    "n": [
+                        "7"
+                    ]
+                },
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "n": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "modes": [
+                    "coerce_types"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -57,6 +170,29 @@
         {
             "id": "mode-coerce-types-uncoercible-invalid",
             "ability": "mode.coerce_types",
+            "kind": "validate",
+            "input": {
+                "data": {
+                    "count": "not-a-number"
+                },
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "count": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "modes": [
+                    "coerce_types"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -77,6 +213,32 @@
         {
             "id": "mode-coerce-preserves-exact-match-without-early-coerce",
             "ability": "mode.early_coerce",
+            "kind": "validate",
+            "input": {
+                "data": {
+                    "val": "42"
+                },
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "val": {
+                            "type": [
+                                "integer",
+                                "string"
+                            ]
+                        }
+                    }
+                },
+                "modes": [
+                    "coerce_types"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -89,6 +251,33 @@
         {
             "id": "mode-early-coerce-picks-first-coercible-type",
             "ability": "mode.early_coerce",
+            "kind": "validate",
+            "input": {
+                "data": {
+                    "val": "42"
+                },
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "val": {
+                            "type": [
+                                "integer",
+                                "string"
+                            ]
+                        }
+                    }
+                },
+                "modes": [
+                    "coerce_types",
+                    "early_coerce"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -101,6 +290,37 @@
         {
             "id": "mode-apply-defaults-object-properties",
             "ability": "mode.apply_defaults",
+            "kind": "validate",
+            "input": {
+                "data": {
+                    "name": "demo"
+                },
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "name": {
+                            "type": "string"
+                        },
+                        "enabled": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "retries": {
+                            "type": "integer",
+                            "default": 3
+                        }
+                    }
+                },
+                "modes": [
+                    "apply_defaults"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -115,6 +335,27 @@
         {
             "id": "mode-apply-defaults-array-min-items",
             "ability": "mode.apply_defaults",
+            "kind": "validate",
+            "input": {
+                "data": [],
+                "schema": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": {
+                        "type": "string",
+                        "default": "fallback"
+                    }
+                },
+                "modes": [
+                    "apply_defaults"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -128,6 +369,36 @@
         {
             "id": "mode-only-required-defaults",
             "ability": "mode.only_required_defaults",
+            "kind": "validate",
+            "input": {
+                "data": {},
+                "schema": {
+                    "type": "object",
+                    "required": [
+                        "req_field"
+                    ],
+                    "properties": {
+                        "req_field": {
+                            "type": "string",
+                            "default": "must-set"
+                        },
+                        "opt_field": {
+                            "type": "string",
+                            "default": "skip-me"
+                        }
+                    }
+                },
+                "modes": [
+                    "apply_defaults",
+                    "only_required_defaults"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -140,6 +411,22 @@
         {
             "id": "mode-exceptions-throws-on-first-error",
             "ability": "mode.exceptions",
+            "kind": "validate",
+            "input": {
+                "data": 123,
+                "schema": {
+                    "type": "string"
+                },
+                "modes": [
+                    "exceptions"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": true
+            },
             "valid": false,
             "error_mask": 0,
             "num_errors": 0,
@@ -150,6 +437,23 @@
         {
             "id": "mode-disable-format-skips-format-check",
             "ability": "mode.disable_format",
+            "kind": "validate",
+            "input": {
+                "data": "not-an-email",
+                "schema": {
+                    "type": "string",
+                    "format": "email"
+                },
+                "modes": [
+                    "disable_format"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -160,6 +464,24 @@
         {
             "id": "mode-validate-schema-valid-draft4",
             "ability": "mode.validate_schema",
+            "kind": "validate",
+            "input": {
+                "data": "hello",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-04/schema#",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "modes": [
+                    "validate_schema"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -170,6 +492,24 @@
         {
             "id": "mode-validate-schema-invalid-draft4",
             "ability": "mode.validate_schema",
+            "kind": "validate",
+            "input": {
+                "data": "hello",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-04/schema#",
+                    "type": "string",
+                    "minLength": -5
+                },
+                "modes": [
+                    "validate_schema"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 2,
             "num_errors": 3,
@@ -202,6 +542,25 @@
         {
             "id": "mode-validate-schema-invalid-draft7-strict",
             "ability": "mode.validate_schema",
+            "kind": "validate",
+            "input": {
+                "data": "hello",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "maxLength": "not-an-int"
+                },
+                "modes": [
+                    "strict",
+                    "validate_schema"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 2,
             "num_errors": 2,
@@ -227,6 +586,23 @@
         {
             "id": "mode-strict-default-dialect-draft6",
             "ability": "draft.default_dialect",
+            "kind": "validate",
+            "input": {
+                "data": 10,
+                "schema": {
+                    "type": "integer",
+                    "exclusiveMaximum": 10
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -245,6 +621,36 @@
         {
             "id": "mode-strict-explicit-draft7-dialect",
             "ability": "draft.draft7",
+            "kind": "validate",
+            "input": {
+                "data": {
+                    "x": 1
+                },
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "if": {
+                        "properties": {
+                            "x": {
+                                "const": 1
+                            }
+                        }
+                    },
+                    "then": {
+                        "required": [
+                            "y"
+                        ]
+                    }
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft6",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -265,6 +671,22 @@
         {
             "id": "validator-method-check-alias",
             "ability": "validator.check",
+            "kind": "validate",
+            "input": {
+                "data": 42,
+                "schema": {
+                    "type": "string"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "check",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -283,6 +705,29 @@
         {
             "id": "validator-method-coerce-alias",
             "ability": "validator.coerce",
+            "kind": "validate",
+            "input": {
+                "data": {
+                    "age": "21"
+                },
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "age": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "coerce",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -295,6 +740,23 @@
         {
             "id": "validator-reset-clears-previous-errors",
             "ability": "validator.reset",
+            "kind": "validate",
+            "input": {
+                "data": 42,
+                "schema": {
+                    "type": "string"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate_twice_reset",
+                "expect_exception": false,
+                "second_data": "ok"
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -305,6 +767,33 @@
         {
             "id": "validator-inline-schema",
             "ability": "validator.inline_schema",
+            "kind": "validate",
+            "input": {
+                "data": {
+                    "$schema": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "id"
+                        ]
+                    },
+                    "id": "wrong"
+                },
+                "schema": null,
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": true,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -336,6 +825,41 @@
         {
             "id": "validator-error-pointers-nested",
             "ability": "validator.get_errors",
+            "kind": "validate",
+            "input": {
+                "data": {
+                    "items": [
+                        {
+                            "price": "free"
+                        }
+                    ]
+                },
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "price": {
+                                        "type": "number"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,

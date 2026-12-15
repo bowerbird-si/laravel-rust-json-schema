@@ -4,6 +4,11 @@
         {
             "id": "pointer-parse-and-unescape",
             "ability": "ref.json_pointer",
+            "kind": "json_pointer",
+            "input": {
+                "pointer": "http://example.test/schema.json#/a~1b/c~0d/e%25f",
+                "append": []
+            },
             "filename": "http://example.test/schema.json",
             "property_paths": [
                 "a/b",
@@ -16,6 +21,14 @@
         {
             "id": "pointer-append-segments",
             "ability": "ref.json_pointer",
+            "kind": "json_pointer",
+            "input": {
+                "pointer": "#/definitions",
+                "append": [
+                    "user/name",
+                    "0"
+                ]
+            },
             "filename": "",
             "property_paths": [
                 "definitions",
@@ -28,6 +41,11 @@
         {
             "id": "uri-resolve-relative-path",
             "ability": "ref.uri_resolver",
+            "kind": "uri_resolve",
+            "input": {
+                "uri": "../common/types.json#/definitions/id",
+                "base": "https://example.test/v1/orders/order.json"
+            },
             "resolved": "https://example.test/v1/common/types.json#/definitions/id",
             "scheme": "https",
             "authority": "example.test",
@@ -38,6 +56,11 @@
         {
             "id": "uri-resolve-fragment-only",
             "ability": "ref.uri_resolver",
+            "kind": "uri_resolve",
+            "input": {
+                "uri": "#/definitions/node",
+                "base": "https://example.test/schema.json"
+            },
             "resolved": "https://example.test/schema.json#/definitions/node",
             "scheme": "https",
             "authority": "example.test",
@@ -48,6 +71,35 @@
         {
             "id": "ref-internal-definitions-valid",
             "ability": "ref.internal",
+            "kind": "validate",
+            "input": {
+                "data": {
+                    "count": 5
+                },
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "count": {
+                            "$ref": "#/definitions/positiveInt"
+                        }
+                    },
+                    "definitions": {
+                        "positiveInt": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -60,6 +112,35 @@
         {
             "id": "ref-internal-definitions-invalid",
             "ability": "ref.internal",
+            "kind": "validate",
+            "input": {
+                "data": {
+                    "count": 0
+                },
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "count": {
+                            "$ref": "#/definitions/positiveInt"
+                        }
+                    },
+                    "definitions": {
+                        "positiveInt": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -80,6 +161,38 @@
         {
             "id": "ref-self-recursive-tree-valid",
             "ability": "ref.internal",
+            "kind": "validate",
+            "input": {
+                "data": {
+                    "value": 1,
+                    "child": {
+                        "value": 2
+                    }
+                },
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "value": {
+                            "type": "integer"
+                        },
+                        "child": {
+                            "$ref": "#"
+                        }
+                    },
+                    "required": [
+                        "value"
+                    ]
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -95,6 +208,31 @@
         {
             "id": "ref-id-anchor-draft7-valid",
             "ability": "ref.id_and_anchor",
+            "kind": "validate",
+            "input": {
+                "data": "hello",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "$id": "https://example.test/root.json",
+                    "definitions": {
+                        "nonEmpty": {
+                            "$id": "#non_empty",
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    },
+                    "$ref": "#non_empty"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -105,6 +243,31 @@
         {
             "id": "ref-dollar-anchor-draft2019-valid",
             "ability": "ref.id_and_anchor",
+            "kind": "validate",
+            "input": {
+                "data": 42,
+                "schema": {
+                    "$schema": "https://json-schema.org/draft/2019-09/schema",
+                    "$id": "https://example.test/root2019.json",
+                    "$defs": {
+                        "num": {
+                            "$anchor": "my_num",
+                            "type": "integer"
+                        }
+                    },
+                    "$ref": "#my_num",
+                    "minimum": 10
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft2019-09",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -115,6 +278,29 @@
         {
             "id": "ref-siblings-ignored-in-draft7",
             "ability": "draft.draft7",
+            "kind": "validate",
+            "input": {
+                "data": 1,
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "definitions": {
+                        "int": {
+                            "type": "integer"
+                        }
+                    },
+                    "$ref": "#/definitions/int",
+                    "minimum": 100
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -125,6 +311,29 @@
         {
             "id": "ref-siblings-evaluated-in-draft2019",
             "ability": "draft.draft2019_09",
+            "kind": "validate",
+            "input": {
+                "data": 1,
+                "schema": {
+                    "$schema": "https://json-schema.org/draft/2019-09/schema",
+                    "$defs": {
+                        "int": {
+                            "type": "integer"
+                        }
+                    },
+                    "$ref": "#/$defs/int",
+                    "minimum": 100
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft2019-09",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": false,
             "error_mask": 1,
             "num_errors": 1,
@@ -143,6 +352,34 @@
         {
             "id": "ref-predefined-storage-external-valid",
             "ability": "ref.schema_storage",
+            "kind": "validate",
+            "input": {
+                "data": {
+                    "contact": "dev@example.test"
+                },
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "contact": {
+                            "$ref": "https://example.test/common/email.json"
+                        }
+                    }
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {
+                    "https://example.test/common/email.json": {
+                        "type": "string",
+                        "format": "email"
+                    }
+                },
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
             "valid": true,
             "error_mask": 0,
             "num_errors": 0,
@@ -155,6 +392,30 @@
         {
             "id": "ref-cycle-direct-throws",
             "ability": "ref.cycle_detection",
+            "kind": "validate",
+            "input": {
+                "data": "anything",
+                "schema": {
+                    "definitions": {
+                        "a": {
+                            "$ref": "#/definitions/b"
+                        },
+                        "b": {
+                            "$ref": "#/definitions/a"
+                        }
+                    },
+                    "$ref": "#/definitions/a"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": true
+            },
             "valid": false,
             "error_mask": 0,
             "num_errors": 0,
@@ -165,6 +426,22 @@
         {
             "id": "ref-unresolvable-pointer-throws",
             "ability": "ref.schema_storage",
+            "kind": "validate",
+            "input": {
+                "data": "anything",
+                "schema": {
+                    "$ref": "#/definitions/doesNotExist"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": true
+            },
             "valid": false,
             "error_mask": 0,
             "num_errors": 0,
