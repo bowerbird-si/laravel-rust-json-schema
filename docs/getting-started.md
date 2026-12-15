@@ -9,16 +9,20 @@ Install `laravel-rust-json-schema`, validate a JSON payload with type coercion, 
 
 ## Installation
 
-Add the Laravel adapter crate:
+Add the Laravel adapter crate and the direct dependencies used by the quick start below:
 
 ```shellscript
 cargo add --git https://github.com/bowerbird-si/laravel-rust-json-schema laravel-rust-json-schema
+cargo add laravel-rust@0.3 --no-default-features
+cargo add serde_json@1.0.157
+cargo add tokio@1 --features macros,rt-multi-thread
 ```
 
-If you only need the framework-free validator, add the core crate instead:
+If you only need the framework-free validator, add the core crate and `serde_json` instead:
 
 ```shellscript
 cargo add --git https://github.com/bowerbird-si/laravel-rust-json-schema laravel-rust-json-schema-core
+cargo add serde_json@1.0.157
 ```
 
 ## Validate a payload and register the Laravel provider

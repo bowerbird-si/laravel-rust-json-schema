@@ -1,11 +1,17 @@
 # Changelog
 
-All notable changes to this package. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the package standards'
-versioning rules: while the version is `0.x`, a minor release may break, a patch never does.
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
 ### Added
 
-- The package scaffold.
+- Framework-free `laravel-rust-json-schema-core` crate porting `justinrainbow/json-schema` 6.16.0 across JSON Schema Draft 3, Draft 4, Draft 6, Draft 7, and Draft 2019-09 (excluding Draft 2019-09 `$recursiveRef`, `$recursiveAnchor`, and required `$vocabulary`, which fail closed in strict mode).
+- Offline embedded meta-schemas for Draft 3, Draft 4, Draft 6, Draft 7, and Draft 2019-09 with `CheckMode::VALIDATE_SCHEMA`.
+- Full `$ref`, `$id`/`id`, `$anchor`, `JsonPointer`, `UriResolver`, and `SchemaStorage` support with trust-scoped resolution, cycle detection, and remote retrieval disabled by default.
+- Type coercion (`CheckMode::COERCE_TYPES`, `CheckMode::EARLY_COERCE`), default-value application (`CheckMode::APPLY_DEFAULTS`, `CheckMode::ONLY_REQUIRED_DEFAULTS`), and format assertions (`date`, `time`, `date-time`, `utc-millisec`, `duration`, `email`, `idn-email`, `hostname`, `idn-hostname`, `ipv4`, `ipv6`, `uri`, `uri-reference`, `iri`, `iri-reference`, `uri-template`, `json-pointer`, `relative-json-pointer`, `uuid`, `regex`, `color`, `style`, `phone`).
+- Bounded security controls (`SecurityLimits`) for recursion depth, `$ref` hops, evaluation steps, copied bytes, indexed schema nodes, regex pattern length, compiled regex size and count, retained errors, decimal precision, and wire-type-preserving bounded JSON string parsing.
+- Laravel for Rust 0.3 adapter crate (`laravel-rust-json-schema`) providing `JsonSchemaConfig`, `JsonSchemaService`, `JsonSchemaServiceProvider`, and the fail-closed `JsonSchema` validation rule.
+- 138 PHP 8.5 conformance fixtures, 7,125 official JSON Schema Test Suite cases, 35 security tests, libFuzzer targets with committed seed corpora, threat model, and user documentation (see [Migrating from PHP](docs/migrating-from-php.md)).

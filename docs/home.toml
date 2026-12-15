@@ -1,5 +1,5 @@
 tagline = "Rust port of justinrainbow/json-schema: JSON Schema validation for drafts 3, 4, 6, 7, and 2019-09."
-lead = "Validates JSON payloads across Draft 3, 4, 6, 7, and 2019-09 with offline meta-schemas, $ref and $anchor resolution, format assertions, type coercion, default values, and bounded security limits. Verified against 129 PHP fixtures and 7,125 official JSON Schema Test Suite cases."
+lead = "Validates JSON payloads across Draft 3, 4, 6, 7, and 2019-09 with offline meta-schemas, $ref and $anchor resolution, format assertions, type coercion, default values, and bounded security limits. Verified against 138 PHP fixtures and 7,115 matching official JSON Schema Test Suite cases and 10 verified differences."
 install = "cargo add --git https://github.com/bowerbird-si/laravel-rust-json-schema laravel-rust-json-schema"
 
 [[feature]]

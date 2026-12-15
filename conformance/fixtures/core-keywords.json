@@ -1927,6 +1927,43 @@
             "exception": null
         },
         {
+            "id": "draft3-extends-base-constraint-invalid",
+            "ability": "keyword.extends_disallow",
+            "kind": "validate",
+            "input": {
+                "data": "x",
+                "schema": {
+                    "extends": {
+                        "type": "string",
+                        "minLength": 3
+                    }
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Must be at least 3 characters long",
+                    "constraint": "minLength",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "x",
+            "exception": null
+        },
+        {
             "id": "content-encoding-media-type-draft7-valid",
             "ability": "keyword.content",
             "kind": "validate",
@@ -1989,6 +2026,78 @@
                 }
             ],
             "mutated_data": "not valid base64!!!",
+            "exception": null
+        },
+        {
+            "id": "content-media-type-json-draft7-invalid",
+            "ability": "keyword.content",
+            "kind": "validate",
+            "input": {
+                "data": "{not valid json}",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "contentMediaType": "application/json"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Value is not valid with content media type",
+                    "constraint": "contentMediaType",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "{not valid json}",
+            "exception": null
+        },
+        {
+            "id": "content-media-type-unsupported-draft7-invalid",
+            "ability": "keyword.content",
+            "kind": "validate",
+            "input": {
+                "data": "hello",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "contentMediaType": "text/plain"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Value is not valid with content media type",
+                    "constraint": "contentMediaType",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "hello",
             "exception": null
         },
         {

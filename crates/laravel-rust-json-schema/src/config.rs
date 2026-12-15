@@ -69,6 +69,9 @@ pub struct JsonSchemaConfig {
     /// Maximum compiled regular expression and DFA cache size in bytes.
     #[env("JSON_SCHEMA_MAX_REGEX_COMPILED_BYTES", default = SecurityLimits::default().max_regex_compiled_bytes)]
     pub max_regex_compiled_bytes: usize,
+    /// Maximum cumulative bytes copied for defaults and speculative validation.
+    #[env("JSON_SCHEMA_MAX_COPIED_BYTES", default = SecurityLimits::default().max_copied_bytes)]
+    pub max_copied_bytes: usize,
     /// Maximum schema evaluation steps per document.
     #[env("JSON_SCHEMA_MAX_EVALUATION_STEPS", default = SecurityLimits::default().max_evaluation_steps)]
     pub max_evaluation_steps: usize,
@@ -121,6 +124,7 @@ impl JsonSchemaConfig {
                 "JSON_SCHEMA_MAX_REGEX_COMPILED_BYTES",
                 self.max_regex_compiled_bytes,
             ),
+            ("JSON_SCHEMA_MAX_COPIED_BYTES", self.max_copied_bytes),
             ("JSON_SCHEMA_MAX_EVALUATION_STEPS", self.max_evaluation_steps),
             ("JSON_SCHEMA_MAX_SCHEMA_NODES", self.max_schema_nodes),
             ("JSON_SCHEMA_MAX_JSON_STRING_BYTES", self.max_json_string_bytes),
@@ -148,6 +152,7 @@ impl JsonSchemaConfig {
             .with_max_errors(self.max_errors)
             .with_max_regex_pattern_bytes(self.max_regex_pattern_bytes)
             .with_max_regex_compiled_bytes(self.max_regex_compiled_bytes)
+            .with_max_copied_bytes(self.max_copied_bytes)
             .with_max_evaluation_steps(self.max_evaluation_steps)
             .with_max_schema_nodes(self.max_schema_nodes)
     }

@@ -280,7 +280,11 @@ pub struct SecurityLimits {
     pub max_regex_pattern_bytes: usize,
     /// Maximum compiled regex size and DFA cache size in bytes.
     pub max_regex_compiled_bytes: usize,
-    /// Maximum schema evaluations per validation, including failed branches.
+    /// Maximum regex compilations per validation, including format syntax checks.
+    pub max_regex_compilations: usize,
+    /// Maximum cumulative bytes copied for defaults and speculative validation.
+    pub max_copied_bytes: usize,
+    /// Maximum schema evaluations and inner-loop work per validation, including failed branches.
     pub max_evaluation_steps: usize,
     /// Maximum number of JSON nodes inspected when indexing one schema document.
     pub max_schema_nodes: usize,
@@ -294,6 +298,8 @@ impl Default for SecurityLimits {
             max_errors: 1_000,
             max_regex_pattern_bytes: 16_384,
             max_regex_compiled_bytes: 262_144,
+            max_regex_compilations: 128,
+            max_copied_bytes: 1_048_576,
             max_evaluation_steps: 100_000,
             max_schema_nodes: 50_000,
         }
@@ -318,6 +324,8 @@ limit_builder! {
     with_max_errors => max_errors,
     with_max_regex_pattern_bytes => max_regex_pattern_bytes,
     with_max_regex_compiled_bytes => max_regex_compiled_bytes,
+    with_max_regex_compilations => max_regex_compilations,
+    with_max_copied_bytes => max_copied_bytes,
     with_max_evaluation_steps => max_evaluation_steps,
     with_max_schema_nodes => max_schema_nodes,
 }

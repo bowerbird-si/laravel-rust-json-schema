@@ -204,7 +204,8 @@ impl JsonSchema {
                 if raw.len() > config.max_json_string_bytes {
                     return Err("json_string_limit");
                 }
-                serde_json::from_str(raw).map_err(|_| "json_parse")?
+                laravel_rust_json_schema_core::parse_json_bounded(raw, limits.max_depth)
+                    .map_err(schema_category)?
             }
             _ => input_to_json(input, limits.max_depth)?,
         };
@@ -216,13 +217,16 @@ impl JsonSchema {
         let mut validator = service
             .validator()
             .with_limits(limits)
-            .with_check_mode(mode)
+            .with_check_mode(mode | CheckMode::EXCEPTIONS)
             .with_default_dialect(self.dialect.unwrap_or(config.default_dialect));
         let result = match &self.schema {
             Schema::Inline(schema) => validator.check(&value, schema),
             Schema::Registered(uri) => validator.check_ref(&value, uri),
         };
-        result.map(|errors| errors.is_empty()).map_err(schema_category)
+        match result {
+            Err(SchemaError::ValidationFailed(_)) => Ok(false),
+            result => result.map(|errors| errors.is_empty()).map_err(schema_category),
+        }
     }
 }
 
@@ -312,7 +316,7 @@ impl ValidationRule for JsonSchema {
             Err(category) => (crate::DEFAULT_VALIDATION_MESSAGE, Err(*category)),
         };
         if let Err(category) = outcome {
-            tracing::warn!(field = field.name, category, "JSON schema validation failed");
+            tracing::warn!(category, "JSON schema validation failed");
         }
         if outcome == Ok(true) {
             Ok(())

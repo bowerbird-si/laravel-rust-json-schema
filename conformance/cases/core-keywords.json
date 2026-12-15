@@ -400,6 +400,14 @@
       }
     },
     {
+      "id": "draft3-extends-base-constraint-invalid",
+      "ability": "keyword.extends_disallow",
+      "data": "x",
+      "schema": {
+        "extends": { "type": "string", "minLength": 3 }
+      }
+    },
+    {
       "id": "content-encoding-media-type-draft7-valid",
       "ability": "keyword.content",
       "modes": ["strict"],
@@ -422,6 +430,30 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "string",
         "contentEncoding": "base64"
+      }
+    },
+    {
+      "id": "content-media-type-json-draft7-invalid",
+      "ability": "keyword.content",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "{not valid json}",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "string",
+        "contentMediaType": "application/json"
+      }
+    },
+    {
+      "id": "content-media-type-unsupported-draft7-invalid",
+      "ability": "keyword.content",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "hello",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "string",
+        "contentMediaType": "text/plain"
       }
     },
     {

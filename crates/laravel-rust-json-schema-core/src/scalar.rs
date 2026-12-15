@@ -1,5 +1,5 @@
 use crate::{CheckMode, ConstraintError as C, Draft, SchemaError};
-use num_bigint::{BigInt, BigUint, Sign};
+use num_bigint::BigUint;
 use serde_json::{Number, Value};
 use std::cmp::Ordering;
 use std::collections::HashSet;
@@ -9,17 +9,17 @@ use std::hash::{BuildHasher, Hash, Hasher, RandomState};
 struct Decimal {
     negative: bool,
     digits: String,
-    power: BigInt,
+    power: i32,
 }
 
 impl Decimal {
     fn new(number: &Number) -> Self {
-        let representation = number.to_string();
+        let representation = number.as_str();
         let (negative, unsigned) = representation
             .strip_prefix('-')
-            .map_or((false, representation.as_str()), |n| (true, n));
+            .map_or((false, representation), |n| (true, n));
         let (mantissa, exponent) = unsigned.split_once(['e', 'E']).unwrap_or((unsigned, "0"));
-        let power = exponent.parse::<BigInt>().unwrap_or_default();
+        let power = exponent.parse::<i32>().unwrap_or_default();
         let (whole, fractional) = mantissa.split_once('.').unwrap_or((mantissa, ""));
         let digits = format!("{whole}{fractional}");
         let significant = digits.trim_start_matches('0').trim_end_matches('0');
@@ -27,14 +27,14 @@ impl Decimal {
             return Self {
                 negative: false,
                 digits: String::new(),
-                power: BigInt::ZERO,
+                power: 0,
             };
         }
         let trailing = digits.len() - digits.trim_end_matches('0').len();
         Self {
             negative,
             digits: significant.into(),
-            power: power - fractional.len() + trailing,
+            power: power - fractional.len() as i32 + trailing as i32,
         }
     }
 
@@ -54,7 +54,7 @@ impl Decimal {
         if self.negative != other.negative {
             return other.negative.cmp(&self.negative);
         }
-        let magnitude = |n: &Self| &n.power + n.digits.len();
+        let magnitude = |n: &Self| n.power + n.digits.len() as i32;
         let order = magnitude(self)
             .cmp(&magnitude(other))
             .then_with(|| self.digits.cmp(&other.digits));
@@ -68,11 +68,11 @@ impl Decimal {
         if dividend.digits.is_empty() {
             return true;
         }
-        let Some(power) = (&dividend.power - &self.power).to_biguint() else {
+        let Ok(power) = u32::try_from(dividend.power - self.power) else {
             return false;
         };
-        if let (Ok(divisor), Ok(power)) = (self.digits.parse::<u64>(), u64::try_from(&power)) {
-            return small_divides(&dividend.digits, divisor, power);
+        if let Ok(divisor) = self.digits.parse::<u64>() {
+            return small_divides(&dividend.digits, divisor, u64::from(power));
         }
         let Some(divisor) = BigUint::parse_bytes(self.digits.as_bytes(), 10) else {
             return false;
@@ -81,7 +81,7 @@ impl Decimal {
             return false;
         };
         // Reducing the exponentiation modulo the divisor avoids materializing powers of ten.
-        let factor = BigUint::from(10u8).modpow(&power, &divisor);
+        let factor = BigUint::from(10u8).modpow(&BigUint::from(power), &divisor);
         ((dividend % &divisor) * factor) % divisor == BigUint::ZERO
     }
 }
@@ -106,8 +106,68 @@ pub(crate) fn compare(left: &Number, right: &Number) -> Ordering {
     Decimal::new(left).cmp(&Decimal::new(right))
 }
 
-pub(crate) fn multiple_of(number: &Number, divisor: &Number) -> bool {
-    Decimal::new(divisor).divides(&Decimal::new(number))
+pub(crate) fn multiple_of(
+    number: &Number,
+    divisor: &Number,
+    charge: impl FnOnce(usize) -> Result<(), SchemaError>,
+) -> Result<bool, SchemaError> {
+    let dividend = Decimal::new(number);
+    let divisor = Decimal::new(divisor);
+    let power = u32::try_from(dividend.power - divisor.power).unwrap_or_default();
+    let exponent_steps = (u32::BITS - power.leading_zeros()) as usize;
+    let limbs = divisor.digits.len().div_ceil(9).max(1);
+    // Charge coefficient parsing and the modular squarings/multiplications before doing them.
+    charge(dividend.digits.len().div_ceil(16) + (exponent_steps + 1) * limbs * limbs)?;
+    Ok(divisor.divides(&dividend))
+}
+
+/// Check operands before decimal normalization or integer arithmetic.
+pub(crate) fn check_number(text: &str) -> Result<(), SchemaError> {
+    let limit = SchemaError::LimitExceeded("numeric_precision");
+    // A sign, decimal point, exponent marker/sign, and up to five exponent digits.
+    if text.len() > 1_033 {
+        return Err(limit);
+    }
+    let (mantissa, exponent) = text.split_once(['e', 'E']).unwrap_or((text, "0"));
+    if mantissa.bytes().filter(u8::is_ascii_digit).count() > 1_024
+        || exponent.trim_start_matches(['+', '-']).len() > 5
+        || exponent
+            .parse::<i32>()
+            .map_or(true, |exp| exp.unsigned_abs() > 10_000)
+    {
+        return Err(limit);
+    }
+    Ok(())
+}
+
+pub(crate) fn numeric_string(text: &str) -> Result<Option<Number>, SchemaError> {
+    let text = text.trim();
+    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
+    let exponent_start = unsigned.find(['e', 'E']).unwrap_or(unsigned.len());
+    let (mantissa, exponent) = unsigned.split_at(exponent_start);
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    if (whole.is_empty() && fraction.is_empty())
+        || !whole.bytes().all(|b| b.is_ascii_digit())
+        || !fraction.bytes().all(|b| b.is_ascii_digit())
+    {
+        return Ok(None);
+    }
+    if !exponent.is_empty() {
+        let digits = exponent[1..].strip_prefix(['+', '-']).unwrap_or(&exponent[1..]);
+        if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return Ok(None);
+        }
+    }
+    check_number(text)?;
+    let whole = whole.trim_start_matches('0');
+    let sign = if text.starts_with('-') { "-" } else { "" };
+    let whole = if whole.is_empty() { "0" } else { whole };
+    let fraction = if fraction.is_empty() {
+        String::new()
+    } else {
+        format!(".{fraction}")
+    };
+    Ok(format!("{sign}{whole}{fraction}{exponent}").parse().ok())
 }
 
 pub(crate) fn matches_type(
@@ -126,13 +186,11 @@ pub(crate) fn matches_type(
         "array" => value.is_array(),
         "integer" => value.as_number().is_some_and(|number| {
             if strict && draft >= Draft::Draft6 {
-                Decimal::new(number).power.sign() != Sign::Minus
+                Decimal::new(number).power >= 0
+            } else if strict {
+                !number.as_str().contains(['.', 'e', 'E'])
             } else {
-                if strict {
-                    !number.to_string().contains(['.', 'e', 'E'])
-                } else {
-                    number.is_i64()
-                }
+                number.is_i64()
             }
         }),
         "number" => value.is_number(),
@@ -147,14 +205,14 @@ pub(crate) fn matches_type(
     })
 }
 
-pub(crate) fn coerce(value: &Value, kind: &str) -> Option<Value> {
+pub(crate) fn coerce(value: &Value, kind: &str) -> Result<Option<Value>, SchemaError> {
     let mut scalar = value;
     if matches!(kind, "boolean" | "number" | "integer" | "string" | "null") {
         while let Some([item]) = scalar.as_array().map(Vec::as_slice) {
             scalar = item;
         }
     }
-    match (kind, scalar) {
+    Ok(match (kind, scalar) {
         ("array", v) if !v.is_object() && !v.is_array() => Some(Value::Array(vec![v.clone()])),
         ("boolean", Value::String(s)) => match s.as_str() {
             "1" | "true" => Some(Value::Bool(true)),
@@ -171,33 +229,19 @@ pub(crate) fn coerce(value: &Value, kind: &str) -> Option<Value> {
                 Value::Bool(b) => Number::from(i64::from(*b)),
                 Value::Null => Number::from(0),
                 Value::String(s) => {
-                    let s = s.trim();
-                    if let Ok(n) = s.parse::<i64>() {
-                        return Some(Value::from(n));
-                    }
-                    Number::from_f64(s.parse().ok()?)?
+                    let Some(number) = numeric_string(s)? else {
+                        return Ok(None);
+                    };
+                    number
                 }
-                _ => return None,
+                _ => return Ok(None),
             };
-            if kind == "number" || number.is_i64() {
-                Some(Value::Number(number))
+            let number = if kind == "integer" && !number.is_i64() {
+                normalize_integer(number)
             } else {
-                let abs = Decimal::new(&number);
-                let power = usize::try_from(&abs.power).ok()?;
-                if power > 19 || abs.digits.len() + power > 19 {
-                    return None;
-                }
-                if abs.digits.is_empty() {
-                    return Some(Value::from(0));
-                }
-                let s = format!(
-                    "{}{}{}",
-                    if abs.negative { "-" } else { "" },
-                    abs.digits,
-                    "0".repeat(power)
-                );
-                Some(Value::from(s.parse::<i64>().ok()?))
-            }
+                number
+            };
+            Some(Value::Number(number))
         }
         ("string", Value::String(s)) => Some(Value::String(s.clone())),
         ("string", Value::Number(n)) => Some(Value::String(n.to_string())),
@@ -211,7 +255,24 @@ pub(crate) fn coerce(value: &Value, kind: &str) -> Option<Value> {
         ("null", Value::Number(n)) if n.as_i64() == Some(0) => Some(Value::Null),
         ("null", Value::Bool(false)) => Some(Value::Null),
         _ => None,
+    })
+}
+
+fn normalize_integer(number: Number) -> Number {
+    let decimal = Decimal::new(&number);
+    let Ok(power) = usize::try_from(decimal.power) else {
+        return number;
+    };
+    if power > 19 || decimal.digits.len() + power > 19 {
+        return number;
     }
+    if decimal.digits.is_empty() {
+        return Number::from(0);
+    }
+    let sign = if decimal.negative { "-" } else { "" };
+    format!("{sign}{}{}", decimal.digits, "0".repeat(power))
+        .parse::<i64>()
+        .map_or(number, Number::from)
 }
 
 pub(crate) fn equal(left: &Value, right: &Value) -> bool {
@@ -227,12 +288,19 @@ pub(crate) fn equal(left: &Value, right: &Value) -> bool {
     }
 }
 
-pub(crate) fn unique(items: &[Value]) -> bool {
-    let mut seen = HashSet::with_capacity(items.len());
+pub(crate) fn unique(
+    items: &[Value],
+    mut charge: impl FnMut(&Value) -> Result<(), SchemaError>,
+) -> Result<bool, SchemaError> {
+    let mut seen = HashSet::new();
     let build_hasher = RandomState::new();
-    items
-        .iter()
-        .all(|item| seen.insert(Canonical(item, &build_hasher)))
+    for item in items {
+        charge(item)?;
+        if !seen.insert(Canonical(item, &build_hasher)) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 struct Canonical<'a>(&'a Value, &'a RandomState);

@@ -8,7 +8,7 @@ Configure default JSON Schema dialects, check-mode flags, resource budgets, and 
 
 | Environment variable | Field | Default | Description |
 | --- | --- | --- | --- |
-| `JSON_SCHEMA_DEFAULT_DIALECT` | `default_dialect` | `Draft::Draft6` (`draft6`) | Strict-mode fallback dialect when a schema omits `$schema`. Accepts `draft3`, `draft4`, `draft6`, `draft7`, `draft2019-09`, or canonical draft URIs. |
+| `JSON_SCHEMA_DEFAULT_DIALECT` | `default_dialect` | `Draft::Draft6` (`draft6`) | Fallback dialect for strict checking and meta-validation when a schema omits `$schema`. Accepts `draft3`, `draft4`, `draft6`, `draft7`, `draft2019-09`, or canonical draft URIs. |
 | `JSON_SCHEMA_STRICT` | `strict` | `false` | Enables `CheckMode::STRICT` by default. |
 | `JSON_SCHEMA_DISABLE_FORMAT` | `disable_format` | `false` | Disables `format` keyword assertions by default. |
 | `JSON_SCHEMA_VALIDATE_SCHEMA` | `validate_schema` | `false` | Validates schemas against their offline meta-schema before checking documents. |
@@ -17,8 +17,9 @@ Configure default JSON Schema dialects, check-mode flags, resource budgets, and 
 | `JSON_SCHEMA_MAX_ERRORS` | `max_errors` | `1000` | Maximum retained validation errors per validation run. |
 | `JSON_SCHEMA_MAX_REGEX_PATTERN_BYTES` | `max_regex_pattern_bytes` | `16384` | Maximum byte length of a `pattern` or `patternProperties` regex. |
 | `JSON_SCHEMA_MAX_REGEX_COMPILED_BYTES` | `max_regex_compiled_bytes` | `262144` | Maximum compiled regex size and DFA cache size in bytes. |
-| `JSON_SCHEMA_MAX_EVALUATION_STEPS` | `max_evaluation_steps` | `100000` | Maximum schema evaluation steps per document, including speculative branches. |
-| `JSON_SCHEMA_MAX_SCHEMA_NODES` | `max_schema_nodes` | `50000` | Maximum JSON nodes indexed in a single schema document. |
+| `JSON_SCHEMA_MAX_EVALUATION_STEPS` | `max_evaluation_steps` | `100000` | Maximum schema evaluation steps and inner-loop work per document. |
+| `JSON_SCHEMA_MAX_SCHEMA_NODES` | `max_schema_nodes` | `50000` | Maximum JSON nodes indexed per schema and retained across retrieved schemas. |
+| `JSON_SCHEMA_MAX_COPIED_BYTES` | `max_copied_bytes` | `1048576` | Cumulative bytes copied for defaults and speculative branches, including string bytes, keys, and numeric text. |
 | `JSON_SCHEMA_MAX_JSON_STRING_BYTES` | `max_json_string_bytes` | `1048576` | Maximum bytes decoded when `JsonSchema::parse_json_string(true)` is enabled. |
 | `JSON_SCHEMA_MESSAGE` | `message` | `:attribute does not match the required JSON schema.` | Default Laravel validation error template. |
 

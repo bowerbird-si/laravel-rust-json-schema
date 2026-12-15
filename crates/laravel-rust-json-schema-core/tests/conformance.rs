@@ -1,7 +1,9 @@
 //! Differential assertions against the unmodified PHP fixture files.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use laravel_rust_json_schema_core::{CheckMode, Draft, JsonPointer, SchemaStorage, UriResolver, Validator};
+use laravel_rust_json_schema_core::{
+    CheckMode, Draft, JsonPointer, SchemaError, SchemaStorage, UriResolver, Validator,
+};
 use serde_json::{Value, json};
 
 fn verify_group(group: &str, cases: &str, fixtures: &str) {
@@ -13,6 +15,7 @@ fn verify_group(group: &str, cases: &str, fixtures: &str) {
     let mut failures = Vec::new();
     for (input, expected) in inputs.iter().zip(expected) {
         let id = input["id"].as_str().unwrap();
+        assert_eq!(input["id"], expected["id"], "{group}: fixture ID");
         let actual = actual_case(input, id);
         let mut expected = expected.clone();
         let fields = expected.as_object_mut().unwrap();
@@ -20,9 +23,6 @@ fn verify_group(group: &str, cases: &str, fixtures: &str) {
         fields.shift_remove("ability");
         fields.shift_remove("kind");
         fields.shift_remove("input");
-        if let Some(exception) = fields.get_mut("exception") {
-            *exception = Value::Bool(!exception.is_null());
-        }
         if let Some(errors) = fields.get_mut("errors").and_then(Value::as_array_mut) {
             for error in errors {
                 error.as_object_mut().unwrap().shift_remove("message");
@@ -141,7 +141,14 @@ fn actual_case(input: &Value, id: &str) -> Value {
             })
         })
         .collect();
-    let exception = result.is_err();
+    let exception = match &result {
+        Ok(_) => None,
+        Err(SchemaError::ValidationFailed(_)) => Some("ValidationException"),
+        Err(SchemaError::CyclicReference(_) | SchemaError::UnresolvablePointer(_)) => {
+            Some("UnresolvableJsonPointerException")
+        }
+        Err(error) => panic!("{id}: no PHP exception mapping for {error:?}"),
+    };
     json!({
         "valid": result.is_ok() && validator.is_valid(),
         "error_mask": result.map_or(0, |mask| mask.bits()),

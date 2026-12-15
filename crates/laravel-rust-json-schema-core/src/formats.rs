@@ -141,10 +141,8 @@ fn compile_ecma(pattern: &str, limits: SecurityLimits, syntax_only: bool) -> Res
                 SchemaError::InvalidRegex(error.to_string())
             }
         })?;
-    if references
-        .iter()
-        .any(|reference| !regex.capture_names().flatten().any(|name| name == *reference))
-    {
+    let names: HashSet<_> = regex.capture_names().flatten().collect();
+    if !references.is_subset(&names) {
         return Err(SchemaError::InvalidRegex("unknown named backreference".into()));
     }
     if numeric_references

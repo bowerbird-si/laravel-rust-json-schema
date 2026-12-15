@@ -90,6 +90,14 @@
       "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "idn-email" }
     },
     {
+      "id": "format-idn-email-draft7-invalid",
+      "ability": "format.email_hostname",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "not-an-idn-email",
+      "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "idn-email" }
+    },
+    {
       "id": "format-hostname-valid",
       "ability": "format.email_hostname",
       "data": "api.example.test",
@@ -107,6 +115,14 @@
       "modes": ["strict"],
       "default_dialect": "draft7",
       "data": "bücher.example.test",
+      "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "idn-hostname" }
+    },
+    {
+      "id": "format-idn-hostname-draft7-invalid",
+      "ability": "format.email_hostname",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "-bad.example.test",
       "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "idn-hostname" }
     },
     {
@@ -208,6 +224,14 @@
       "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "relative-json-pointer" }
     },
     {
+      "id": "format-relative-json-pointer-draft7-invalid",
+      "ability": "format.pointer",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "/0/foo",
+      "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "relative-json-pointer" }
+    },
+    {
       "id": "format-uuid-draft2019-valid",
       "ability": "format.uuid_regex",
       "modes": ["strict"],
@@ -242,15 +266,33 @@
       "schema": { "type": "string", "format": "color" }
     },
     {
+      "id": "format-legacy-color-invalid",
+      "ability": "format.legacy_draft3",
+      "data": "not-a-color",
+      "schema": { "type": "string", "format": "color" }
+    },
+    {
       "id": "format-legacy-style-valid",
       "ability": "format.legacy_draft3",
       "data": "color: red; font-size: 12px;",
       "schema": { "type": "string", "format": "style" }
     },
     {
+      "id": "format-legacy-style-invalid",
+      "ability": "format.legacy_draft3",
+      "data": "not-valid-css",
+      "schema": { "type": "string", "format": "style" }
+    },
+    {
       "id": "format-legacy-phone-valid",
       "ability": "format.legacy_draft3",
       "data": "+555 555 0100",
+      "schema": { "type": "string", "format": "phone" }
+    },
+    {
+      "id": "format-legacy-phone-invalid",
+      "ability": "format.legacy_draft3",
+      "data": "not-a-phone",
       "schema": { "type": "string", "format": "phone" }
     },
     {

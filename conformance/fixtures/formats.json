@@ -398,6 +398,42 @@
             "exception": null
         },
         {
+            "id": "format-idn-email-draft7-invalid",
+            "ability": "format.email_hostname",
+            "kind": "validate",
+            "input": {
+                "data": "not-an-idn-email",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "format": "idn-email"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Invalid email",
+                    "constraint": "emailFormat",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "not-an-idn-email",
+            "exception": null
+        },
+        {
             "id": "format-hostname-valid",
             "ability": "format.email_hostname",
             "kind": "validate",
@@ -485,6 +521,42 @@
             "num_errors": 0,
             "errors": [],
             "mutated_data": "bücher.example.test",
+            "exception": null
+        },
+        {
+            "id": "format-idn-hostname-draft7-invalid",
+            "ability": "format.email_hostname",
+            "kind": "validate",
+            "input": {
+                "data": "-bad.example.test",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "format": "idn-hostname"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Invalid hostname",
+                    "constraint": "styleHostName",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "-bad.example.test",
             "exception": null
         },
         {
@@ -913,6 +985,42 @@
             "exception": null
         },
         {
+            "id": "format-relative-json-pointer-draft7-invalid",
+            "ability": "format.pointer",
+            "kind": "validate",
+            "input": {
+                "data": "/0/foo",
+                "schema": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "type": "string",
+                    "format": "relative-json-pointer"
+                },
+                "modes": [
+                    "strict"
+                ],
+                "default_dialect": "draft7",
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Invalid relative JSON pointer",
+                    "constraint": "relativeJsonPointerFormat",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "/0/foo",
+            "exception": null
+        },
+        {
             "id": "format-uuid-draft2019-valid",
             "ability": "format.uuid_regex",
             "kind": "validate",
@@ -1066,6 +1174,41 @@
             "exception": null
         },
         {
+            "id": "format-legacy-color-invalid",
+            "ability": "format.legacy_draft3",
+            "kind": "validate",
+            "input": {
+                "data": "not-a-color",
+                "schema": {
+                    "type": "string",
+                    "format": "color"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Invalid color",
+                    "constraint": "colorFormat",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "not-a-color",
+            "exception": null
+        },
+        {
             "id": "format-legacy-style-valid",
             "ability": "format.legacy_draft3",
             "kind": "validate",
@@ -1093,6 +1236,41 @@
             "exception": null
         },
         {
+            "id": "format-legacy-style-invalid",
+            "ability": "format.legacy_draft3",
+            "kind": "validate",
+            "input": {
+                "data": "not-valid-css",
+                "schema": {
+                    "type": "string",
+                    "format": "style"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Invalid style",
+                    "constraint": "styleFormat",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "not-valid-css",
+            "exception": null
+        },
+        {
             "id": "format-legacy-phone-valid",
             "ability": "format.legacy_draft3",
             "kind": "validate",
@@ -1117,6 +1295,41 @@
             "num_errors": 0,
             "errors": [],
             "mutated_data": "+555 555 0100",
+            "exception": null
+        },
+        {
+            "id": "format-legacy-phone-invalid",
+            "ability": "format.legacy_draft3",
+            "kind": "validate",
+            "input": {
+                "data": "not-a-phone",
+                "schema": {
+                    "type": "string",
+                    "format": "phone"
+                },
+                "modes": [
+                    "normal"
+                ],
+                "default_dialect": null,
+                "predefined_schemas": {},
+                "omit_schema": false,
+                "assoc_data": false,
+                "method": "validate",
+                "expect_exception": false
+            },
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Invalid phone number",
+                    "constraint": "phoneFormat",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "not-a-phone",
             "exception": null
         },
         {

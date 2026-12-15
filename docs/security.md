@@ -11,11 +11,13 @@ See the full threat model in [`design/threat-model.md`](../design/threat-model.m
 ## What the package enforces
 
 - **No automatic remote or file `$ref` fetches:** external `http://`, `https://`, and `file://` URIs fail closed with `SchemaError::RemoteRetrievalDisabled` unless you explicitly install a custom `SchemaRetriever`.
+- **Reference scope.** Registered and embedded namespaces reserve their fragments and anchors. Registered documents resolve references in storage. A retriever can cache aliases only within the requested resource namespace.
 - **Cycle detection:** direct and indirect `$ref` cycles re-entering the same schema at the same instance pointer fail with `SchemaError::CyclicReference`.
-- **Bounded evaluation and indexing:** `SecurityLimits` caps recursion depth (`64`), `$ref` hops (`64`), retained errors (`1,000`), evaluation steps (`100,000`), and indexed schema nodes (`50,000`).
-- **Linear-time regular expressions:** `pattern` and `patternProperties` compile through Rust's linear-time `regex` crate with `max_regex_pattern_bytes` (`16 KiB`) and `max_regex_compiled_bytes` (`256 KiB`), preventing catastrophic backtracking ReDoS.
+- **Bounded evaluation and indexing:** `SecurityLimits` caps recursion depth (`64`), `$ref` hops (`64`), retained errors (`1,000`), evaluation steps (`100,000`), and indexed schema nodes (`50,000`). The limits also cap cumulative copied bytes (1 MiB) and bound index and diagnostic sizes.
+- **Linear-time regular expressions:** `pattern` and `patternProperties` compile through Rust's linear-time `regex` crate with `max_regex_pattern_bytes` (`16 KiB`) and `max_regex_compiled_bytes` (`256 KiB`), preventing catastrophic backtracking ReDoS. A validation run compiles at most 128 regexes by default.
+- **Numeric precision.** Decimal operands accept up to 1,024 coefficient digits and an exponent with at most five digits and magnitude at most 10,000. Larger operands return `SchemaError::LimitExceeded("numeric_precision")`.
 - **Linear-time `uniqueItems`:** array uniqueness canonicalizes numbers and object keys into hashable values instead of running pairwise O(n^2) comparisons.
-- **Fail-closed Laravel validation:** `JsonSchema` rejects `InputValue::File` without reading disk paths, bounds `parse_json_string(true)` to `JSON_SCHEMA_MAX_JSON_STRING_BYTES` (`1 MiB`), and rejects any operational `SchemaError` with the generic configured message. Logs record only the field name and static error category, never raw payloads or schema text.
+- **Fail-closed Laravel validation:** `JsonSchema` rejects `InputValue::File` without reading disk paths, bounds `parse_json_string(true)` to `JSON_SCHEMA_MAX_JSON_STRING_BYTES` (1 MiB) and caps parser depth at the lower of `max_depth` and 128, and rejects any operational `SchemaError` with the generic configured message. The rule stops at the first document violation and logs only a static category for operational failures.
 - **Memory safety and fuzzing:** both crates enforce `#![forbid(unsafe_code)]`, deny `unwrap`/`expect` in library code, and ship libFuzzer targets (`validate_untrusted` and `parse_pointer_and_uri`) with committed seed corpora.
 
 ## What your application must still do

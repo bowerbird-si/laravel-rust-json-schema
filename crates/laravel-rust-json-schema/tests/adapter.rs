@@ -134,6 +134,7 @@ async fn provider_loads_env_and_resolves_singleton_with_registered_schemas() -> 
             ("JSON_SCHEMA_MAX_REGEX_COMPILED_BYTES", "100000"),
             ("JSON_SCHEMA_MAX_EVALUATION_STEPS", "10000"),
             ("JSON_SCHEMA_MAX_SCHEMA_NODES", "5000"),
+            ("JSON_SCHEMA_MAX_COPIED_BYTES", "4096"),
             ("JSON_SCHEMA_MAX_JSON_STRING_BYTES", "2048"),
             ("JSON_SCHEMA_MESSAGE", "Check :attribute."),
         ])
@@ -163,6 +164,7 @@ async fn provider_loads_env_and_resolves_singleton_with_registered_schemas() -> 
             .with_max_regex_compiled_bytes(100000)
             .with_max_evaluation_steps(10000)
             .with_max_schema_nodes(5000)
+            .with_max_copied_bytes(4096)
     );
     assert_eq!(config.max_json_string_bytes, 2048);
     assert_eq!(config.message, "Check :attribute.");
@@ -447,4 +449,42 @@ async fn rule_distinguishes_an_unregistered_service_from_a_failed_factory() -> l
             .await
     );
     Ok(())
+}
+
+#[tokio::test]
+async fn encoded_rule_preserves_object_wire_types() {
+    let wire = json!(r#"{"$serde_json::private::Number":"123"}"#);
+    assert!(
+        !accepts(
+            JsonSchema::new(json!({"type": "number"})).parse_json_string(true),
+            wire.clone()
+        )
+        .await
+    );
+    assert!(
+        accepts(
+            JsonSchema::new(json!({"type": "object"})).parse_json_string(true),
+            wire
+        )
+        .await
+    );
+}
+
+#[tokio::test]
+async fn rule_stops_at_first_violation_inside_a_probe() {
+    let limits = SecurityLimits::default().with_max_errors(1);
+    let data = json!([0, 1, 2]);
+    // The failed branch must not collect three errors before reaching the successful branch.
+    let rule = JsonSchema::new(json!({"anyOf": [{"items": false}, true]})).limits(limits);
+    assert!(accepts(rule, data).await);
+}
+
+#[test]
+fn copied_byte_limit_must_be_positive() {
+    let mut config = JsonSchemaConfig::default();
+    config.max_copied_bytes = 0;
+    assert_eq!(
+        config.validate(),
+        Err(ConfigError::ZeroLimit("JSON_SCHEMA_MAX_COPIED_BYTES"))
+    );
 }

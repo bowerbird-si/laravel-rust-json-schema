@@ -1,15 +1,15 @@
 use crate::scalar;
-use crate::storage::{Node, PROVIDED, Resources, index};
+use crate::storage::{Node, PROVIDED, Resources, index, strict_dialect, value_bytes, visit_tree};
 use crate::{
     CheckMode, ConstraintError as C, Draft, ErrorContext, JsonPointer, SchemaError, SchemaStorage,
     SecurityLimits, UriResolver, ValidationError, formats, pointer::append_property,
 };
 use base64::{Engine as _, engine::general_purpose};
 use regex::Regex;
-use serde::Deserialize as _;
 use serde_json::{Number, Value};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
+use std::fmt::{self, Write as _};
 use std::sync::Arc;
 
 /// Stateful validator corresponding to PHP's `JsonSchema\Validator`.
@@ -21,6 +21,7 @@ pub struct Validator {
     mode: CheckMode,
     dialect: Draft,
     errors: Vec<ValidationError>,
+    last_failed: bool,
 }
 
 impl Validator {
@@ -53,7 +54,7 @@ impl Validator {
     /// Sets resource limits for validation and subsequent schema indexing.
     #[must_use]
     pub fn with_limits(mut self, limits: SecurityLimits) -> Self {
-        self.storage.limits = limits;
+        self.storage = self.storage.with_limits(limits);
         self
     }
 
@@ -68,9 +69,23 @@ impl Validator {
         check_mode: Option<CheckMode>,
     ) -> Result<ErrorContext, SchemaError> {
         self.reset();
+        let result = self
+            .storage
+            .limits
+            .check_instance(value)
+            .and_then(|()| self.validate_inner(value, schema, check_mode));
+        self.last_failed = result.is_err();
+        result
+    }
+
+    fn validate_inner(
+        &mut self,
+        value: &mut Value,
+        schema: Option<&Value>,
+        check_mode: Option<CheckMode>,
+    ) -> Result<ErrorContext, SchemaError> {
         let limits = self.storage.limits;
         let mode = check_mode.unwrap_or(self.mode);
-        limits.check_instance(value)?;
         let schema = match schema {
             Some(schema) => {
                 limits.check_schema(schema)?;
@@ -89,7 +104,13 @@ impl Validator {
             }
         };
         let strict = mode.contains(CheckMode::STRICT);
-        let (root, local) = index(PROVIDED, schema, strict.then_some(self.dialect), Some(!strict))?;
+        let (root, local) = index(
+            PROVIDED,
+            schema,
+            strict.then_some(self.dialect),
+            Some(!strict),
+            limits,
+        )?;
         self.evaluate_root(value, &root, &local, mode)
     }
 
@@ -110,10 +131,14 @@ impl Validator {
     /// ```
     pub fn check_ref(&mut self, value: &Value, schema_uri: &str) -> Result<ErrorContext, SchemaError> {
         self.reset();
-        self.storage.limits.check_instance(value)?;
-        let root = self.storage.lookup_registered(schema_uri)?;
-        self.storage.limits.check_schema(root.value())?;
-        self.evaluate_root(&mut value.clone(), &root, &Resources::new(), self.mode)
+        let result = (|| {
+            self.storage.limits.check_instance(value)?;
+            let root = self.storage.lookup_registered(schema_uri)?;
+            self.storage.limits.check_schema(root.value())?;
+            self.evaluate_root(&mut value.clone(), &root, &Resources::new(), self.mode)
+        })();
+        self.last_failed = result.is_err();
+        result
     }
 
     fn evaluate_root(
@@ -134,13 +159,19 @@ impl Validator {
                 ..EvaluationState::default()
             },
         };
-        if mode.contains(CheckMode::VALIDATE_SCHEMA) && root.value().is_object() {
-            evaluator.validate_schema(root)?;
+        if mode.contains(CheckMode::VALIDATE_SCHEMA) {
+            evaluator.validate_schema_chain(root)?;
         }
         evaluator.eval(root, value)?;
-        let mut seen = HashSet::new();
         self.errors = evaluator.state.errors;
-        self.errors.retain(|error| seen.insert(error.clone()));
+        let mut seen = HashSet::new();
+        let mut keep = self
+            .errors
+            .iter()
+            .map(|error| seen.insert(error))
+            .collect::<Vec<_>>()
+            .into_iter();
+        self.errors.retain(|_| keep.next() == Some(true));
         Ok(self.error_mask())
     }
 
@@ -152,8 +183,12 @@ impl Validator {
         check_mode: Option<CheckMode>,
     ) -> Result<ErrorContext, SchemaError> {
         self.reset();
-        self.storage.limits.check_instance(value)?;
-        self.validate(&mut value.clone(), Some(schema), check_mode)
+        let result = (|| {
+            self.storage.limits.check_instance(value)?;
+            self.validate_inner(&mut value.clone(), Some(schema), check_mode)
+        })();
+        self.last_failed = result.is_err();
+        result
     }
 
     /// Validates a document with the configured check mode, like PHP's `Validator::check`.
@@ -163,12 +198,15 @@ impl Validator {
 
     /// Checks and coerces a document, like PHP's `Validator::coerce`.
     pub fn coerce(&mut self, value: &mut Value, schema: &Value) -> Result<ErrorContext, SchemaError> {
-        self.validate(value, Some(schema), Some(CheckMode::COERCE_TYPES))
+        self.validate(value, Some(schema), Some(self.mode | CheckMode::COERCE_TYPES))
     }
 
-    /// Tests whether the error list is empty, like PHP's `Validator::isValid`.
+    /// Reports validity like PHP's `Validator::isValid`.
+    ///
+    /// An operational error or validation exception makes this return false even if there
+    /// are no retained diagnostics. A successful validation or `reset` clears that failure.
     pub fn is_valid(&self) -> bool {
-        self.errors.is_empty()
+        !self.last_failed && self.errors.is_empty()
     }
 
     /// Returns PHP-style errors, like `Validator::getErrors`.
@@ -199,6 +237,7 @@ impl Validator {
     /// Clears errors, like PHP's `Validator::reset`.
     pub fn reset(&mut self) {
         self.errors.clear();
+        self.last_failed = false;
     }
 }
 
@@ -223,8 +262,10 @@ struct EvaluationState {
     steps: usize,
     depth: usize,
     hops: usize,
-    probes: usize,
     defaults: usize,
+    copied_bytes: usize,
+    diagnostic_bytes: usize,
+    regex_compilations: usize,
     dialect: Draft,
     regexes: HashMap<String, Arc<Regex>>,
 }
@@ -245,29 +286,48 @@ impl Evaluator<'_> {
             .then(|| node.dialect().unwrap_or(self.state.dialect))
     }
 
-    fn emit(&mut self, constraint: C, message: impl Into<String>) -> Result<(), SchemaError> {
+    fn emit(&mut self, constraint: C, message: impl fmt::Display) -> Result<(), SchemaError> {
+        let limit = self.limits.max_errors.saturating_mul(1024);
+        let mut remaining = limit.saturating_sub(self.state.diagnostic_bytes);
         let mut pointer = String::new();
         let mut property = String::new();
         for key in &self.state.path {
+            if key.len() > remaining {
+                return Err(SchemaError::LimitExceeded("max_diagnostic_bytes"));
+            }
             pointer.push('/');
             pointer.push_str(&JsonPointer::encode(key).replace('%', "%25"));
             append_property(&mut property, key);
+            remaining = limit
+                .saturating_sub(self.state.diagnostic_bytes)
+                .checked_sub(pointer.len().saturating_add(property.len()))
+                .ok_or(SchemaError::LimitExceeded("max_diagnostic_bytes"))?;
         }
         let error = ValidationError {
             property,
             pointer,
-            message: message.into(),
+            message: bounded_message(message),
             constraint,
             context: self.context,
         };
-        if self.state.probes == 0 && self.mode.contains(CheckMode::EXCEPTIONS) {
+        if error.message.len() > remaining {
+            return Err(SchemaError::LimitExceeded("max_diagnostic_bytes"));
+        }
+        if self.mode.contains(CheckMode::EXCEPTIONS) {
             return Err(SchemaError::ValidationFailed(error));
         }
         if self.state.errors.len() >= self.limits.max_errors {
             return Err(SchemaError::LimitExceeded("max_errors"));
         }
+        self.state.diagnostic_bytes += diagnostic_bytes(&error);
         self.state.errors.push(error);
         Ok(())
+    }
+
+    fn truncate_errors(&mut self, start: usize) {
+        for error in self.state.errors.drain(start..) {
+            self.state.diagnostic_bytes -= diagnostic_bytes(&error);
+        }
     }
 
     fn at<T>(
@@ -295,11 +355,23 @@ impl Evaluator<'_> {
     }
 
     fn step(&mut self) -> Result<(), SchemaError> {
-        if self.state.steps >= self.limits.max_evaluation_steps {
-            return Err(SchemaError::LimitExceeded("max_evaluation_steps"));
-        }
-        self.state.steps += 1;
+        self.charge_steps(1)
+    }
+
+    fn charge_steps(&mut self, amount: usize) -> Result<(), SchemaError> {
+        self.state.steps = self
+            .state
+            .steps
+            .checked_add(amount)
+            .filter(|steps| *steps <= self.limits.max_evaluation_steps)
+            .ok_or(SchemaError::LimitExceeded("max_evaluation_steps"))?;
         Ok(())
+    }
+
+    fn charge_value(&mut self, value: &Value) -> Result<(), SchemaError> {
+        visit_tree(value, 0, self.limits.max_depth, &mut |node| {
+            self.charge_steps(1 + value_bytes(node).div_ceil(256))
+        })
     }
 
     fn eval(&mut self, node: &Node, value: &mut Value) -> Result<Annotations, SchemaError> {
@@ -331,7 +403,7 @@ impl Evaluator<'_> {
 
     fn target(&mut self, node: &Node, reference: &str) -> Result<Node, SchemaError> {
         let uri = UriResolver::resolve(reference, node.base())?;
-        self.storage.lookup(&uri, self.local)
+        self.storage.lookup(&uri, node.local_scope(self.local))
     }
 
     fn eval_ref(
@@ -350,40 +422,62 @@ impl Evaluator<'_> {
         result
     }
 
-    fn validate_schema(&mut self, root: &Node) -> Result<(), SchemaError> {
-        let fallback = self.dialect(root).unwrap_or(Draft::Draft4);
-        let mut local = Resources::new();
-        let meta = match root.value().get("$schema") {
-            Some(Value::String(uri)) => self.storage.lookup(uri, &local)?,
-            Some(schema @ Value::Object(_)) => {
-                let (meta, resources) = index(PROVIDED, schema.clone(), Some(fallback), None)?;
-                local = resources;
-                meta
+    fn validate_schema_chain(&mut self, root: &Node) -> Result<(), SchemaError> {
+        let mut node = root.clone();
+        let mut chain: Vec<Node> = Vec::new();
+        let mut dialect = self.state.dialect;
+        loop {
+            dialect = self.validate_schema(&node, dialect)?;
+            let Some(reference) = node.value().get("$ref").and_then(Value::as_str) else {
+                return Ok(());
+            };
+            if chain.len() >= self.limits.max_ref_hops {
+                return Err(SchemaError::LimitExceeded("max_ref_hops"));
             }
-            _ => self.storage.lookup(fallback.without_fragment(), &local)?,
+            if chain
+                .iter()
+                .any(|previous| previous.identity() == node.identity())
+            {
+                return Err(SchemaError::CyclicReference(reference.into()));
+            }
+            let target = self.target(&node, reference)?;
+            chain.push(node);
+            node = target;
+        }
+    }
+
+    fn validate_schema(&mut self, root: &Node, fallback: Draft) -> Result<Draft, SchemaError> {
+        let draft = match root.value().get("$schema") {
+            Some(value) => value
+                .as_str()
+                .and_then(Draft::from_uri)
+                .ok_or_else(|| SchemaError::InvalidSchema("unsupported or invalid $schema dialect".into()))?,
+            None => root.dialect().unwrap_or(fallback),
         };
+        // This lookup is reserved for embedded resources, including their nested references.
+        let meta = self.storage.lookup(draft.without_fragment(), None)?;
         let mut schema = root.value().clone();
+        let start = self.state.errors.len();
         let mut checker = Evaluator {
             storage: self.storage,
-            local: &local,
+            local: self.local,
             limits: self.limits,
             mode: (self.mode & (CheckMode::DISABLE_FORMAT | CheckMode::EXCEPTIONS)) | CheckMode::STRICT,
             context: ErrorContext::SCHEMA_VALIDATION,
-            state: EvaluationState::default(),
+            state: std::mem::take(&mut self.state),
         };
-        let invalid = match checker.eval(&meta, &mut schema) {
-            Ok(_) => !checker.state.errors.is_empty(),
+        match checker.eval(&meta, &mut schema) {
+            Ok(_) => {}
             Err(SchemaError::ValidationFailed(error)) => {
                 return Err(SchemaError::InvalidSchema(error.to_string()));
             }
             Err(error) => return Err(error),
-        };
-        if invalid {
+        }
+        if checker.state.errors.len() != start {
             checker.emit(C::InvalidSchema, "Schema did not pass validation")?;
         }
-        self.state.steps = checker.state.steps;
-        self.state.errors = checker.state.errors;
-        Ok(())
+        self.state = checker.state;
+        Ok(draft)
     }
 
     fn evaluate(&mut self, node: &Node, value: &mut Value) -> Result<Annotations, SchemaError> {
@@ -400,6 +494,9 @@ impl Evaluator<'_> {
             ));
         }
         let dialect = self.dialect(node);
+        if let Some(draft) = dialect {
+            strict_dialect(schema, draft)?;
+        }
         let legacy = matches!(dialect, None | Some(Draft::Draft3));
         let modern = dialect == Some(Draft::Draft2019_09);
         let mut notes = Annotations::default();
@@ -522,7 +619,7 @@ impl Evaluator<'_> {
                         return Ok(true);
                     }
                     if convert
-                        && let Some(converted) = scalar::coerce(value, kind)
+                        && let Some(converted) = scalar::coerce(value, kind)?
                         && scalar::matches_type(&converted, kind, dialect, self.mode)?
                     {
                         *value = converted;
@@ -557,12 +654,13 @@ impl Evaluator<'_> {
     ) -> Result<Option<(Annotations, Option<Value>)>, SchemaError> {
         let start = self.state.errors.len();
         let mut candidate = self.candidate(value)?;
-        self.state.probes += 1;
         let result = self.eval(node, candidate.as_mut().unwrap_or(value));
-        self.state.probes -= 1;
         let matched = self.state.errors.len() == start;
-        self.state.errors.truncate(start);
-        result.map(|notes| matched.then_some((notes, candidate)))
+        self.truncate_errors(start);
+        match result {
+            Err(SchemaError::ValidationFailed(_)) => Ok(None),
+            result => result.map(|notes| matched.then_some((notes, candidate))),
+        }
     }
 
     fn candidate(&mut self, value: &Value) -> Result<Option<Value>, SchemaError> {
@@ -570,17 +668,20 @@ impl Evaluator<'_> {
             .mode
             .intersects(CheckMode::APPLY_DEFAULTS | CheckMode::COERCE_TYPES)
         {
-            self.charge_copy(value, self.state.path.len())?;
+            self.charge_copy(value, self.state.path.len(), 0)?;
             Ok(Some(value.clone()))
         } else {
             Ok(None)
         }
     }
 
-    fn charge_copy(&mut self, value: &Value, depth: usize) -> Result<(), SchemaError> {
+    fn charge_copy(&mut self, value: &Value, depth: usize, key_bytes: usize) -> Result<(), SchemaError> {
         let mut remaining = self.limits.max_evaluation_steps - self.state.steps;
-        self.limits.check_copy(value, depth, &mut remaining)?;
+        let mut bytes = self.limits.max_copied_bytes - self.state.copied_bytes;
+        crate::storage::debit(&mut bytes, key_bytes, "max_copied_bytes")?;
+        self.limits.check_copy(value, depth, &mut remaining, &mut bytes)?;
         self.state.steps = self.limits.max_evaluation_steps - remaining;
+        self.state.copied_bytes = self.limits.max_copied_bytes - bytes;
         Ok(())
     }
 
@@ -626,40 +727,63 @@ impl Evaluator<'_> {
         count: usize,
     ) -> Result<(), SchemaError> {
         let (keyword, constraint, exact) = rule;
-        let exceptions = self.mode.contains(CheckMode::EXCEPTIONS);
+        let modern_any = !exact && self.dialect(node) == Some(Draft::Draft2019_09);
         let start = self.state.errors.len();
         let mut matches = 0;
+        let mut matched_branches = Vec::new();
+        let mut mutated = false;
         let mut replacement = None;
         let mut annotations = Annotations::default();
         for index in 0..count {
             let branch_start = self.state.errors.len();
             let mut candidate = self.candidate(value)?;
-            self.state.probes += 1;
             let result = self.eval(
                 &node.child(&[keyword, &index.to_string()]),
                 candidate.as_mut().unwrap_or(value),
             );
-            self.state.probes -= 1;
-            let evaluated = result?;
+            let evaluated = match result {
+                Err(SchemaError::ValidationFailed(_)) => continue,
+                result => result?,
+            };
             if self.state.errors.len() == branch_start {
                 matches += 1;
+                if modern_any && let Some(candidate) = &candidate {
+                    matched_branches.push(index);
+                    mutated = mutated || candidate != value;
+                }
                 annotations.merge(evaluated);
                 if matches == 1 {
                     replacement = candidate;
                 }
-                if !exact && self.dialect(node) != Some(Draft::Draft2019_09) {
+                if !exact && !modern_any {
                     break;
                 }
-            } else if exceptions {
-                self.state.errors.truncate(branch_start);
             }
         }
         if matches > 0 && (!exact || matches == 1) {
-            self.state.errors.truncate(start);
-            notes.merge(annotations);
+            self.truncate_errors(start);
             if let Some(replacement) = replacement {
                 *value = replacement;
             }
+            if mutated && matched_branches.len() > 1 {
+                annotations = Annotations::default();
+                let mode = self.mode;
+                self.mode
+                    .remove(CheckMode::COERCE_TYPES | CheckMode::APPLY_DEFAULTS);
+                let result = (|| {
+                    for index in matched_branches {
+                        if let Some((evaluated, _)) =
+                            self.probe(&node.child(&[keyword, &index.to_string()]), value)?
+                        {
+                            annotations.merge(evaluated);
+                        }
+                    }
+                    Ok::<(), SchemaError>(())
+                })();
+                self.mode = mode;
+                result?;
+            }
+            notes.merge(annotations);
         } else {
             self.emit(
                 constraint,
@@ -695,39 +819,112 @@ impl Evaluator<'_> {
     }
 }
 
-fn type_message(value: &Value, types: &Value, dialect: Option<Draft>) -> String {
-    let found = match value {
-        Value::Null => "Null",
-        Value::Bool(_) => "Boolean",
-        Value::Number(number) if number.is_i64() => "Integer",
-        Value::Number(_) => "Number",
-        Value::String(_) => "String",
-        Value::Array(_) => "Array",
-        Value::Object(_) => "Object",
-    };
-    let wording = |kind: &str| {
-        if dialect.is_some_and(|draft| draft >= Draft::Draft7) {
-            kind.to_owned()
+const MAX_MESSAGE_BYTES: usize = 256;
+
+#[derive(Default)]
+struct Message(String);
+
+impl fmt::Write for Message {
+    fn write_str(&mut self, text: &str) -> fmt::Result {
+        let remaining = MAX_MESSAGE_BYTES - self.0.len();
+        if text.len() <= remaining {
+            self.0.push_str(text);
+            Ok(())
         } else {
-            let article = if kind.starts_with(['a', 'e', 'i', 'o', 'u']) {
-                "an"
-            } else {
-                "a"
-            };
-            format!("{article} {kind}")
+            self.0.push_str(&text[..text.floor_char_boundary(remaining)]);
+            // Stop the formatter before it visits the rest of a large JSON value.
+            Err(fmt::Error)
         }
-    };
-    let wanted = match types {
-        Value::String(kind) => wording(kind),
-        Value::Array(options) => options
-            .iter()
-            .filter_map(Value::as_str)
-            .map(wording)
-            .collect::<Vec<_>>()
-            .join(" or "),
-        _ => "different value".into(),
-    };
-    format!("{found} value found, but {wanted} is required")
+    }
+}
+
+fn bounded_message(message: impl fmt::Display) -> String {
+    let mut buffer = Message::default();
+    let _ = write!(buffer, "{message}");
+    buffer.0
+}
+
+// JSON formatting only observes the prefix of each string, even when it contains no escapes.
+struct PreviewValue<'a>(&'a Value);
+
+impl fmt::Display for PreviewValue<'_> {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fn quoted(out: &mut fmt::Formatter<'_>, text: &str) -> fmt::Result {
+            let end = text.floor_char_boundary(text.len().min(MAX_MESSAGE_BYTES));
+            let quoted = serde_json::to_string(&text[..end]).map_err(|_| fmt::Error)?;
+            out.write_str(&quoted)
+        }
+
+        match self.0 {
+            Value::String(text) => quoted(out, text),
+            Value::Array(items) => {
+                out.write_str("[")?;
+                for (index, item) in items.iter().enumerate() {
+                    if index != 0 {
+                        out.write_str(",")?;
+                    }
+                    write!(out, "{}", PreviewValue(item))?;
+                }
+                out.write_str("]")
+            }
+            Value::Object(entries) => {
+                out.write_str("{")?;
+                for (index, (key, value)) in entries.iter().enumerate() {
+                    if index != 0 {
+                        out.write_str(",")?;
+                    }
+                    quoted(out, key)?;
+                    write!(out, ":{}", PreviewValue(value))?;
+                }
+                out.write_str("}")
+            }
+            scalar => write!(out, "{scalar}"),
+        }
+    }
+}
+
+fn diagnostic_bytes(error: &ValidationError) -> usize {
+    error.property.len() + error.pointer.len() + error.message.len()
+}
+
+fn type_message(value: &Value, types: &Value, dialect: Option<Draft>) -> String {
+    fn describe(buffer: &mut Message, value: &Value, types: &Value, dialect: Option<Draft>) -> fmt::Result {
+        let found = match value {
+            Value::Null => "Null",
+            Value::Bool(_) => "Boolean",
+            Value::Number(number) if number.is_i64() => "Integer",
+            Value::Number(_) => "Number",
+            Value::String(_) => "String",
+            Value::Array(_) => "Array",
+            Value::Object(_) => "Object",
+        };
+        write!(buffer, "{found} value found, but ")?;
+        let options = types
+            .as_array()
+            .map_or_else(|| std::slice::from_ref(types), Vec::as_slice);
+        if !types.is_array() && !types.is_string() {
+            buffer.write_str("different value")?;
+        }
+        for (index, kind) in options.iter().filter_map(Value::as_str).enumerate() {
+            if index != 0 {
+                buffer.write_str(" or ")?;
+            }
+            if dialect.is_none_or(|draft| draft < Draft::Draft7) {
+                let article = if kind.starts_with(['a', 'e', 'i', 'o', 'u']) {
+                    "an"
+                } else {
+                    "a"
+                };
+                write!(buffer, "{article} ")?;
+            }
+            buffer.write_str(kind)?;
+        }
+        buffer.write_str(" is required")
+    }
+
+    let mut buffer = Message::default();
+    let _ = describe(&mut buffer, value, types, dialect);
+    buffer.0
 }
 
 #[derive(Default)]
@@ -737,19 +934,19 @@ struct Defaults {
 }
 
 impl Evaluator<'_> {
-    fn default_for(&mut self, mut node: Node) -> Result<Option<Value>, SchemaError> {
+    fn default_for(&mut self, mut node: Node, key_bytes: usize) -> Result<Option<Value>, SchemaError> {
         let mut visited = Vec::new();
         loop {
             self.step()?;
             if self.dialect(&node) == Some(Draft::Draft2019_09)
                 && let Some(value) = node.value().get("default")
             {
-                self.charge_copy(value, self.state.path.len() + 1)?;
+                self.charge_copy(value, self.state.path.len() + 1, key_bytes)?;
                 return Ok(Some(value.clone()));
             }
             let Some(reference) = node.value().get("$ref").and_then(Value::as_str) else {
                 return if let Some(value) = node.value().get("default") {
-                    self.charge_copy(value, self.state.path.len() + 1)?;
+                    self.charge_copy(value, self.state.path.len() + 1, key_bytes)?;
                     Ok(Some(value.clone()))
                 } else {
                     Ok(None)
@@ -780,13 +977,23 @@ impl Evaluator<'_> {
         if let Some(properties) = value.as_object_mut()
             && let Some(definitions) = schema.get("properties").and_then(Value::as_object)
         {
+            let mut required = HashSet::new();
+            if required_only && let Some(names) = schema.get("required").and_then(Value::as_array) {
+                for name in names.iter().filter_map(Value::as_str) {
+                    self.step()?;
+                    required.insert(name);
+                }
+            }
             for (key, definition) in definitions {
+                self.step()?;
                 if properties.contains_key(key)
-                    || required_only && !property_required(schema, key, definition)
+                    || required_only
+                        && definition.get("required") != Some(&Value::Bool(true))
+                        && !required.contains(key.as_str())
                 {
                     continue;
                 }
-                if let Some(default) = self.default_for(node.child(&["properties", key]))? {
+                if let Some(default) = self.default_for(node.child(&["properties", key]), key.len())? {
                     properties.insert(key.clone(), default);
                     defaults.properties.insert(key.clone());
                 }
@@ -809,7 +1016,7 @@ impl Evaluator<'_> {
                 if required_only && child.value().get("required").and_then(Value::as_bool) != Some(true) {
                     break;
                 }
-                let Some(default) = self.default_for(child)? else {
+                let Some(default) = self.default_for(child, 0)? else {
                     break;
                 };
                 items.push(default);
@@ -826,9 +1033,10 @@ impl Evaluator<'_> {
             && let Some(required) = schema.get("required").and_then(Value::as_array)
         {
             for name in required.iter().filter_map(Value::as_str) {
+                self.step()?;
                 if value.get(name).is_none() {
                     self.at(name, |this| {
-                        this.emit(C::Required, format!("The property {name} is required"))
+                        this.emit(C::Required, format_args!("The property {name} is required"))
                     })?;
                 }
             }
@@ -837,9 +1045,10 @@ impl Evaluator<'_> {
             && let Some(properties) = schema.get("properties").and_then(Value::as_object)
         {
             for (name, definition) in properties {
+                self.step()?;
                 if definition.get("required") == Some(&Value::Bool(true)) && value.get(name).is_none() {
                     self.at(name, |this| {
-                        this.emit(C::Required, format!("The property {name} is required"))
+                        this.emit(C::Required, format_args!("The property {name} is required"))
                     })?;
                 }
             }
@@ -874,7 +1083,7 @@ impl Evaluator<'_> {
                             if value.get(name).is_none() {
                                 self.emit(
                                     C::Dependencies,
-                                    format!("The property {key} depends on {name}, which is missing"),
+                                    format_args!("The property {key} depends on {name}, which is missing"),
                                 )?;
                             }
                         }
@@ -886,13 +1095,14 @@ impl Evaluator<'_> {
             && let Some(properties) = schema.get("properties").and_then(Value::as_object)
         {
             for (key, child) in properties {
+                self.step()?;
                 if let Some(requirement) = child.get("requires").and_then(Value::as_str)
                     && value.get(key).is_some()
                     && value.get(requirement).is_none()
                 {
                     self.emit(
                         C::Requires,
-                        format!(
+                        format_args!(
                             "The presence of the property {key} requires that {requirement} also be present"
                         ),
                     )?;
@@ -902,14 +1112,20 @@ impl Evaluator<'_> {
         Ok(())
     }
 
+    fn charge_regex(&mut self) -> Result<(), SchemaError> {
+        if self.state.regex_compilations >= self.limits.max_regex_compilations {
+            return Err(SchemaError::LimitExceeded("max_regex_compilations"));
+        }
+        self.state.regex_compilations += 1;
+        Ok(())
+    }
+
     fn regex(&mut self, pattern: &str) -> Result<Arc<Regex>, SchemaError> {
         if let Some(regex) = self.state.regexes.get(pattern) {
             return Ok(Arc::clone(regex));
         }
+        self.charge_regex()?;
         let regex = Arc::new(formats::compile(pattern, self.limits)?);
-        if self.state.regexes.len() >= 16 {
-            self.state.regexes.clear();
-        }
         self.state.regexes.insert(pattern.into(), Arc::clone(&regex));
         Ok(regex)
     }
@@ -926,6 +1142,7 @@ impl Evaluator<'_> {
         let mut covered = HashSet::new();
         if let Some(definitions) = schema.get("properties").and_then(Value::as_object) {
             for key in definitions.keys() {
+                self.step()?;
                 if let Some(value) = properties.get_mut(key) {
                     self.eval_child(
                         key,
@@ -937,12 +1154,14 @@ impl Evaluator<'_> {
                 }
             }
         }
-        if let Some(patterns) = schema.get("patternProperties").and_then(Value::as_object) {
+        if !properties.is_empty()
+            && let Some(patterns) = schema.get("patternProperties").and_then(Value::as_object)
+        {
             for pattern in patterns.keys() {
                 let regex = self.regex(pattern)?;
                 let child = node.child(&["patternProperties", pattern]);
                 for (key, value) in &mut *properties {
-                    self.step()?;
+                    self.charge_steps(1 + key.len().div_ceil(256))?;
                     if regex.is_match(key) {
                         self.eval_child(key, &child, value, defaults.properties.contains(key))?;
                         covered.insert(key.clone());
@@ -957,7 +1176,7 @@ impl Evaluator<'_> {
                     continue;
                 }
                 if extra == &Value::Bool(false) {
-                    self.emit(C::AdditionalProp, format!("The property {key} is not defined and the definition does not allow additional properties"))?;
+                    self.emit(C::AdditionalProp, format_args!("The property {key} is not defined and the definition does not allow additional properties"))?;
                 } else {
                     self.eval_child(key, &child, value, defaults.properties.contains(key))?;
                 }
@@ -982,7 +1201,7 @@ impl Evaluator<'_> {
                 };
                 self.emit(
                     err,
-                    format!("Must contain a {bound} of {} properties", schema[keyword]),
+                    format_args!("Must contain a {bound} of {} properties", schema[keyword]),
                 )?;
             }
         }
@@ -996,7 +1215,10 @@ impl Evaluator<'_> {
                 let mut name = Value::String(key.clone());
                 let matched = self.at(key, |this| this.probe(&child, &mut name))?;
                 if matched.is_none() {
-                    self.emit(C::PropertyNames, format!("Property name {rule} is invalid"))?;
+                    self.emit(
+                        C::PropertyNames,
+                        format_args!("Property name {} is invalid", PreviewValue(rule)),
+                    )?;
                 }
             }
         }
@@ -1022,7 +1244,7 @@ impl Evaluator<'_> {
                     } else if let Some(extra) = schema.get("additionalItems") {
                         if extra == &Value::Bool(false) {
                             if !denied {
-                                self.emit(C::AdditionalItems, format!("The item at index {index} is not defined and the definition does not allow additional items"))?;
+                                self.emit(C::AdditionalItems, format_args!("The item at index {index} is not defined and the definition does not allow additional items"))?;
                                 denied = true;
                             }
                             continue;
@@ -1054,14 +1276,16 @@ impl Evaluator<'_> {
             };
             self.emit(
                 err,
-                format!(
+                format_args!(
                     "There must be a {bound} of {} items in the array, {} found",
                     schema[keyword],
                     items.len()
                 ),
             )?;
         }
-        if schema.get("uniqueItems") == Some(&Value::Bool(true)) && !scalar::unique(items) {
+        if schema.get("uniqueItems") == Some(&Value::Bool(true))
+            && !scalar::unique(items, |item| self.charge_value(item))?
+        {
             self.emit(C::UniqueItems, "There are no duplicates allowed in the array")?;
         }
         if matches!(
@@ -1099,7 +1323,9 @@ impl Evaluator<'_> {
                     let min = min.cloned().unwrap_or_else(|| Number::from(1));
                     self.emit(
                         C::MinContains,
-                        format!("There must be a minimum of {min} valid items in the array, {count} found"),
+                        format_args!(
+                            "There must be a minimum of {min} valid items in the array, {count} found"
+                        ),
                     )?;
                 } else {
                     self.emit(C::Contains, "Does not have a value valid to contains schema")?;
@@ -1107,7 +1333,7 @@ impl Evaluator<'_> {
             } else if let Some(max) = max.filter(|max| scalar::compare(&count, max).is_gt()) {
                 self.emit(
                     C::MaxContains,
-                    format!("There must be a maximum of {max} valid items in the array, {count} found"),
+                    format_args!("There must be a maximum of {max} valid items in the array, {count} found"),
                 )?;
             }
         }
@@ -1127,7 +1353,7 @@ impl Evaluator<'_> {
             for (key, value) in properties {
                 if notes.properties.insert(key.clone()) {
                     if rule == &Value::Bool(false) {
-                        self.at(key, |this| this.emit(C::UnevaluatedProperties, format!("The property {key} is not evaluated and the definition does not allow unevaluated properties")))?;
+                        self.at(key, |this| this.emit(C::UnevaluatedProperties, format_args!("The property {key} is not evaluated and the definition does not allow unevaluated properties")))?;
                     } else {
                         self.eval_child(key, &child, value, false)?;
                     }
@@ -1142,7 +1368,7 @@ impl Evaluator<'_> {
                 if notes.items.insert(index) {
                     let key = index.to_string();
                     if rule == &Value::Bool(false) {
-                        self.at(&key, |this| this.emit(C::UnevaluatedItems, format!("The item at index {index} is not evaluated and the definition does not allow unevaluated items")))?;
+                        self.at(&key, |this| this.emit(C::UnevaluatedItems, format_args!("The item at index {index} is not evaluated and the definition does not allow unevaluated items")))?;
                     } else {
                         self.eval_child(&key, &child, value, false)?;
                     }
@@ -1156,64 +1382,113 @@ impl Evaluator<'_> {
         let schema = node.value();
         let dialect = self.dialect(node);
         if let Some(text) = value.as_str() {
-            for err in scalar::size_errors(
-                schema,
-                text.chars().count(),
-                ("minLength", C::MinLength),
-                ("maxLength", C::MaxLength),
-            )
-            .into_iter()
-            .flatten()
-            {
-                let (limit, keyword) = if err == C::MinLength {
-                    ("least", "minLength")
-                } else {
-                    ("most", "maxLength")
-                };
-                self.emit(
-                    err,
-                    format!("Must be at {limit} {} characters long", schema[keyword]),
-                )?;
+            if schema.get("minLength").is_some() || schema.get("maxLength").is_some() {
+                self.charge_steps(text.len().div_ceil(256))?;
+                for err in scalar::size_errors(
+                    schema,
+                    text.chars().count(),
+                    ("minLength", C::MinLength),
+                    ("maxLength", C::MaxLength),
+                )
+                .into_iter()
+                .flatten()
+                {
+                    let (limit, keyword) = if err == C::MinLength {
+                        ("least", "minLength")
+                    } else {
+                        ("most", "maxLength")
+                    };
+                    self.emit(
+                        err,
+                        format_args!("Must be at {limit} {} characters long", schema[keyword]),
+                    )?;
+                }
             }
             if let Some(pattern) = schema.get("pattern").and_then(Value::as_str)
                 && !self.regex(pattern)?.is_match(text)
             {
-                self.emit(C::Pattern, format!("Does not match the regex pattern {pattern}"))?;
+                self.emit(
+                    C::Pattern,
+                    format_args!("Does not match the regex pattern {pattern}"),
+                )?;
             }
-            if dialect == Some(Draft::Draft7) {
+            if matches!(dialect, Some(Draft::Draft7 | Draft::Draft2019_09)) {
                 self.content(schema, text)?;
             }
         }
         if let Some(number) = value.as_number() {
             self.number(schema, number, dialect)?;
         } else if dialect.is_none()
-            && let Some(number) = value.as_str().and_then(|text| text.trim().parse::<Number>().ok())
+            && [
+                "minimum",
+                "maximum",
+                "exclusiveMinimum",
+                "exclusiveMaximum",
+                "multipleOf",
+                "divisibleBy",
+            ]
+            .iter()
+            .any(|keyword| schema.get(keyword).is_some())
+            && let Some(text) = value.as_str()
+            && let Some(number) = scalar::numeric_string(text)?
         {
             self.number(schema, &number, dialect)?;
         }
         if !self.mode.contains(CheckMode::DISABLE_FORMAT)
             && let Some(format) = schema.get("format").and_then(Value::as_str)
-            && let Some(error) = formats::check(value, format, dialect, self.limits)?
         {
-            self.emit(error, format!("Value is not a valid {format}"))?;
+            if format == "regex" && value.is_string() {
+                self.charge_regex()?;
+            }
+            if let Some(error) = formats::check(value, format, dialect, self.limits)? {
+                self.emit(error, format_args!("Value is not a valid {format}"))?;
+            }
         }
-        if let Some(choices) = schema.get("enum").and_then(Value::as_array)
-            && !choices.iter().any(|choice| scalar::equal(choice, value))
-        {
-            self.emit(
-                C::Enum,
-                format!("Does not have a value in the enumeration {}", schema["enum"]),
-            )?;
+        if let Some(choices) = schema.get("enum").and_then(Value::as_array) {
+            let mut matched = false;
+            for choice in choices {
+                self.step()?;
+                if self.equal(choice, value)? {
+                    matched = true;
+                    break;
+                }
+            }
+            if !matched {
+                self.emit(
+                    C::Enum,
+                    format_args!(
+                        "Does not have a value in the enumeration {}",
+                        PreviewValue(&schema["enum"])
+                    ),
+                )?;
+            }
         }
         if matches!(
             dialect,
             None | Some(Draft::Draft6 | Draft::Draft7 | Draft::Draft2019_09)
         ) && let Some(expected) = schema.get("const")
-            && !scalar::equal(expected, value)
+            && !self.equal(expected, value)?
         {
-            self.emit(C::Const, format!("Does not have a value equal to {expected}"))?;
+            self.emit(
+                C::Const,
+                format_args!("Does not have a value equal to {}", PreviewValue(expected)),
+            )?;
         }
         Ok(())
+    }
+
+    fn equal(&mut self, left: &Value, right: &Value) -> Result<bool, SchemaError> {
+        if std::mem::discriminant(left) != std::mem::discriminant(right) {
+            return Ok(false);
+        }
+        self.charge_value(left)?;
+        self.charge_value(right)?;
+        Ok(scalar::equal(left, right))
+    }
+
+    fn compare_numbers(&mut self, left: &Number, right: &Number) -> Result<Ordering, SchemaError> {
+        self.charge_steps(1 + (left.as_str().len() + right.as_str().len()).div_ceil(64))?;
+        Ok(scalar::compare(left, right))
     }
 
     fn number(&mut self, schema: &Value, number: &Number, dialect: Option<Draft>) -> Result<(), SchemaError> {
@@ -1242,27 +1517,27 @@ impl Evaluator<'_> {
             let numeric = dialect.is_some_and(|draft| draft >= Draft::Draft6);
             let boolean = !numeric && exclusion.and_then(Value::as_bool) == Some(true);
             if let Some(limit) = inclusive {
-                let order = scalar::compare(number, limit);
+                let order = self.compare_numbers(number, limit)?;
                 if boolean && (order == Ordering::Equal || order == comparison) {
                     self.emit(
                         exclusive_error,
-                        format!("Must have a {bound} value {wording} than {limit}"),
+                        format_args!("Must have a {bound} value {wording} than {limit}"),
                     )?;
                 } else if order == comparison {
                     self.emit(
                         inclusive_error,
-                        format!("Must have a {bound} value {wording} than or equal to {limit}"),
+                        format_args!("Must have a {bound} value {wording} than or equal to {limit}"),
                     )?;
                 }
             } else if boolean && dialect.is_none() {
-                self.emit(missing_error, format!("The {bound} keyword is missing"))?;
+                self.emit(missing_error, format_args!("The {bound} keyword is missing"))?;
             }
             if numeric && let Some(limit) = exclusion.and_then(Value::as_number) {
-                let order = scalar::compare(number, limit);
+                let order = self.compare_numbers(number, limit)?;
                 if order == comparison || order == Ordering::Equal {
                     self.emit(
                         exclusive_error,
-                        format!("Must have a {bound} value {wording} than {limit}"),
+                        format_args!("Must have a {bound} value {wording} than {limit}"),
                     )?;
                 }
             }
@@ -1277,14 +1552,13 @@ impl Evaluator<'_> {
         ] {
             if active
                 && let Some(divisor) = schema.get(keyword).and_then(Value::as_number)
-                && !scalar::multiple_of(number, divisor)
+                && !scalar::multiple_of(number, divisor, |steps| self.charge_steps(steps))?
             {
-                let message = if constraint == C::DivisibleBy {
-                    format!("Is not divisible by {divisor}")
+                if constraint == C::DivisibleBy {
+                    self.emit(constraint, format_args!("Is not divisible by {divisor}"))?;
                 } else {
-                    format!("Must be a multiple of {divisor}")
-                };
-                self.emit(constraint, message)?;
+                    self.emit(constraint, format_args!("Must be a multiple of {divisor}"))?;
+                }
             }
         }
         Ok(())
@@ -1292,6 +1566,11 @@ impl Evaluator<'_> {
 
     fn content(&mut self, schema: &Value, value: &str) -> Result<(), SchemaError> {
         let encoding = schema.get("contentEncoding").and_then(Value::as_str);
+        let media_type = schema.get("contentMediaType");
+        if encoding != Some("base64") && media_type.is_none() {
+            return Ok(());
+        }
+        self.charge_steps(value.len().div_ceil(256))?;
         let decoded;
         let bytes = match encoding {
             Some("base64") => {
@@ -1312,23 +1591,23 @@ impl Evaluator<'_> {
                     }
                 }
             }
-            Some(_) => return Ok(()),
-            None => value.as_bytes(),
+            _ => value.as_bytes(),
         };
-        if schema.get("contentMediaType").and_then(Value::as_str) == Some("application/json") {
-            let mut deserializer = serde_json::Deserializer::from_slice(bytes);
-            if serde::de::IgnoredAny::deserialize(&mut deserializer).is_err() || deserializer.end().is_err() {
-                self.emit(C::ContentMediaType, "Value is not valid with content media type")?;
+        if let Some(media_type) = media_type {
+            let parsed = match (media_type.as_str(), std::str::from_utf8(bytes)) {
+                (Some("application/json"), Ok(text)) => {
+                    crate::parse_json_bounded(text, self.limits.max_depth)
+                }
+                _ => Err(SchemaError::InvalidArgument(
+                    "unsupported or invalid media type".into(),
+                )),
+            };
+            match parsed {
+                Ok(_) => {}
+                Err(error @ SchemaError::LimitExceeded(_)) => return Err(error),
+                Err(_) => self.emit(C::ContentMediaType, "Value is not valid with content media type")?,
             }
         }
         Ok(())
     }
-}
-
-fn property_required(schema: &Value, name: &str, definition: &Value) -> bool {
-    definition.get("required") == Some(&Value::Bool(true))
-        || schema
-            .get("required")
-            .and_then(Value::as_array)
-            .is_some_and(|required| required.iter().any(|value| value.as_str() == Some(name)))
 }

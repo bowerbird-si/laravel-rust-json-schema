@@ -24,7 +24,7 @@ command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 129
+count = 138
 source = "self"
 
 [parity]
@@ -52,6 +52,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "crates/laravel-rust-json-schema-core/tests/security.rs::validator_state_reports_operational_failures_and_filters_contexts",
   "conformance/fixtures/core-keywords.json#type-string-valid",
   "conformance/fixtures/core-keywords.json#type-string-invalid",
 ]
@@ -63,6 +64,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "crates/laravel-rust-json-schema-core/tests/security.rs::validator_state_reports_operational_failures_and_filters_contexts",
   "conformance/fixtures/modes-coercion-defaults.json#validator-error-pointers-nested",
 ]
 
@@ -493,6 +495,7 @@ status = "covered"
 tests = [
   "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
   "conformance/fixtures/core-keywords.json#draft3-extends-and-disallow-invalid",
+  "conformance/fixtures/core-keywords.json#draft3-extends-base-constraint-invalid",
 ]
 
 [[ability]]
@@ -501,8 +504,11 @@ upstream = "contentEncoding and contentMediaType"
 status = "covered"
 tests = [
   "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "crates/laravel-rust-json-schema-core/tests/security.rs::encoded_json_requires_utf8_and_preserves_wire_types",
   "conformance/fixtures/core-keywords.json#content-encoding-media-type-draft7-valid",
   "conformance/fixtures/core-keywords.json#content-encoding-draft7-invalid",
+  "conformance/fixtures/core-keywords.json#content-media-type-json-draft7-invalid",
+  "conformance/fixtures/core-keywords.json#content-media-type-unsupported-draft7-invalid",
 ]
 
 [[ability]]
@@ -555,11 +561,12 @@ tests = [
 
 [[ability]]
 id = "ref.schema_storage"
-upstream = "SchemaStorage::addSchema(), getSchema(), resolveRef(), PredefinedArray"
+upstream = "SchemaStorage::addSchema(), getSchema(), resolveRef(), resolveRefSchema(), PredefinedArray"
 status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-json-schema-core/tests/conformance.rs::refs_and_pointers",
+  "crates/laravel-rust-json-schema-core/tests/security.rs::storage_helpers_and_uri_validation_work_directly",
   "conformance/fixtures/refs-and-pointers.json#ref-predefined-storage-external-valid",
   "conformance/fixtures/refs-and-pointers.json#ref-unresolvable-pointer-throws",
 ]
@@ -570,6 +577,7 @@ upstream = "UriResolver::resolve(), parse(), generate(), isValid()"
 status = "covered"
 tests = [
   "crates/laravel-rust-json-schema-core/tests/conformance.rs::refs_and_pointers",
+  "crates/laravel-rust-json-schema-core/tests/security.rs::storage_helpers_and_uri_validation_work_directly",
   "conformance/fixtures/refs-and-pointers.json#uri-resolve-relative-path",
   "conformance/fixtures/refs-and-pointers.json#uri-resolve-fragment-only",
 ]
@@ -607,9 +615,13 @@ core = true
 tests = [
   "crates/laravel-rust-json-schema-core/tests/conformance.rs::formats",
   "conformance/fixtures/formats.json#format-date-valid",
+  "conformance/fixtures/formats.json#format-date-invalid-leap",
   "conformance/fixtures/formats.json#format-time-draft7-offset-valid",
+  "conformance/fixtures/formats.json#format-time-draft7-missing-offset-invalid",
   "conformance/fixtures/formats.json#format-datetime-rfc3339-valid",
+  "conformance/fixtures/formats.json#format-datetime-rfc3339-invalid",
   "conformance/fixtures/formats.json#format-duration-draft2019-valid",
+  "conformance/fixtures/formats.json#format-duration-draft2019-invalid",
 ]
 
 [[ability]]
@@ -620,9 +632,13 @@ core = true
 tests = [
   "crates/laravel-rust-json-schema-core/tests/conformance.rs::formats",
   "conformance/fixtures/formats.json#format-email-valid",
+  "conformance/fixtures/formats.json#format-email-invalid",
   "conformance/fixtures/formats.json#format-idn-email-draft7-valid",
+  "conformance/fixtures/formats.json#format-idn-email-draft7-invalid",
   "conformance/fixtures/formats.json#format-hostname-valid",
+  "conformance/fixtures/formats.json#format-hostname-invalid",
   "conformance/fixtures/formats.json#format-idn-hostname-draft7-valid",
+  "conformance/fixtures/formats.json#format-idn-hostname-draft7-invalid",
 ]
 
 [[ability]]
@@ -633,7 +649,9 @@ core = true
 tests = [
   "crates/laravel-rust-json-schema-core/tests/conformance.rs::formats",
   "conformance/fixtures/formats.json#format-ipv4-valid",
+  "conformance/fixtures/formats.json#format-ipv4-invalid",
   "conformance/fixtures/formats.json#format-ipv6-valid",
+  "conformance/fixtures/formats.json#format-ipv6-invalid",
 ]
 
 [[ability]]
@@ -644,8 +662,10 @@ core = true
 tests = [
   "crates/laravel-rust-json-schema-core/tests/conformance.rs::formats",
   "conformance/fixtures/formats.json#format-uri-valid",
+  "conformance/fixtures/formats.json#format-uri-invalid",
   "conformance/fixtures/formats.json#format-iri-draft7-valid",
   "conformance/fixtures/formats.json#format-uri-template-draft7-valid",
+  "conformance/fixtures/formats.json#format-uri-template-draft7-invalid",
 ]
 
 [[ability]]
@@ -655,7 +675,9 @@ status = "covered"
 tests = [
   "crates/laravel-rust-json-schema-core/tests/conformance.rs::formats",
   "conformance/fixtures/formats.json#format-json-pointer-draft7-valid",
+  "conformance/fixtures/formats.json#format-json-pointer-draft7-invalid",
   "conformance/fixtures/formats.json#format-relative-json-pointer-draft7-valid",
+  "conformance/fixtures/formats.json#format-relative-json-pointer-draft7-invalid",
 ]
 
 [[ability]]
@@ -665,7 +687,9 @@ status = "covered"
 tests = [
   "crates/laravel-rust-json-schema-core/tests/conformance.rs::formats",
   "conformance/fixtures/formats.json#format-uuid-draft2019-valid",
+  "conformance/fixtures/formats.json#format-uuid-draft2019-invalid",
   "conformance/fixtures/formats.json#format-regex-valid",
+  "conformance/fixtures/formats.json#format-regex-invalid",
 ]
 
 [[ability]]
@@ -675,8 +699,11 @@ status = "covered"
 tests = [
   "crates/laravel-rust-json-schema-core/tests/conformance.rs::formats",
   "conformance/fixtures/formats.json#format-legacy-color-valid",
+  "conformance/fixtures/formats.json#format-legacy-color-invalid",
   "conformance/fixtures/formats.json#format-legacy-style-valid",
+  "conformance/fixtures/formats.json#format-legacy-style-invalid",
   "conformance/fixtures/formats.json#format-legacy-phone-valid",
+  "conformance/fixtures/formats.json#format-legacy-phone-invalid",
 ]
 
 [[ability]]
@@ -689,8 +716,32 @@ tests = [
 ]
 
 # ---------------------------------------------------------------------------
-# CLI
+# PHP extensibility and CLI
 # ---------------------------------------------------------------------------
+
+[[ability]]
+id = "factory.constraint_class"
+upstream = "Factory::setConstraintClass(string $name, string $class)"
+status = "diverged"
+reason = "Rust uses typed enums and static dispatch rather than runtime PHP class-map replacement for constraint implementations."
+
+[[ability]]
+id = "uri.translations"
+upstream = "UriRetriever::setTranslation($from, $to) / translate()"
+status = "diverged"
+reason = "Built-in meta-schemas are embedded offline and external schemas are registered explicitly via SchemaStorage::add_schema or a custom SchemaRetriever rather than regex URI rewrites."
+
+[[ability]]
+id = "validator.add_error"
+upstream = "BaseConstraint::addError() / addErrors()"
+status = "diverged"
+reason = "Validation errors are produced internally by the validator; callers inspect errors through Validator::errors() and errors_for_context()."
+
+[[ability]]
+id = "pointer.with_property_paths"
+upstream = "JsonPointer::withPropertyPaths(), setFromDefault(), fromDefault()"
+status = "diverged"
+reason = "JsonPointer exposes immutable parsing and with_appended_path(); default-provenance tracking is internal to validation."
 
 [[ability]]
 id = "cli.validate_json"

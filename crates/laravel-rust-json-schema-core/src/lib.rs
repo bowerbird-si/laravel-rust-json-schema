@@ -13,6 +13,7 @@
 #![deny(missing_docs)]
 
 mod formats;
+mod json;
 mod options;
 mod pointer;
 mod scalar;
@@ -20,6 +21,7 @@ mod storage;
 mod uri;
 mod validator;
 
+pub use json::parse_json_bounded;
 pub use options::{
     CheckMode, ConstraintError, Draft, ErrorContext, SchemaError, SecurityLimits, ValidationError,
 };

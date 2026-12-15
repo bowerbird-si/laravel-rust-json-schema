@@ -38,7 +38,10 @@ where
 pub struct SchemaStorage {
     resources: Resources,
     registrations: Resources,
+    registered_bases: HashSet<String>,
     retrieved: Resources,
+    retrieved_nodes: usize,
+    retrieved_bytes: usize,
     embedded: HashMap<String, Node>,
     retriever: Option<Arc<dyn SchemaRetriever>>,
     pub(crate) limits: SecurityLimits,
@@ -61,6 +64,13 @@ struct Site {
 }
 
 impl Node {
+    pub(crate) fn local_scope<'a>(&self, local: &'a Resources) -> Option<&'a Resources> {
+        local
+            .get(PROVIDED)
+            .filter(|root| Arc::ptr_eq(&self.document, &root.document))
+            .map(|_| local)
+    }
+
     pub(crate) fn value(&self) -> &Value {
         // Nodes are only constructed from paths that exist in their document.
         self.document.value.pointer(&self.pointer).unwrap_or(&Value::Null)
@@ -114,39 +124,56 @@ impl SchemaStorage {
     /// Sets the limits for indexing and reference resolution.
     #[must_use]
     pub fn with_limits(mut self, limits: SecurityLimits) -> Self {
-        self.limits = limits;
+        if self.limits != limits {
+            self.clear_retrieved();
+            self.limits = limits;
+        }
         self
+    }
+
+    fn clear_retrieved(&mut self) {
+        self.retrieved.clear();
+        self.retrieved_nodes = 0;
+        self.retrieved_bytes = 0;
     }
 
     /// Registers a schema or replaces a resource, like PHP's `addSchema`.
     pub fn add_schema(&mut self, id: &str, schema: impl Borrow<Value>) -> Result<(), SchemaError> {
         let schema = schema.borrow();
         self.limits.check_schema(schema)?;
-        let (root, aliases) = index(id, schema.clone(), None, None)?;
+        let (root, aliases) = index(id, schema.clone(), None, None, self.limits)?;
         if let Some(old) = self.registrations.insert(strip_empty_fragment(id).into(), root) {
             self.resources
                 .retain(|_, node| !Arc::ptr_eq(&node.document, &old.document));
         }
         self.resources.extend(aliases);
+        self.registered_bases = self
+            .registrations
+            .keys()
+            .chain(self.resources.keys())
+            .map(|uri| resource_base(uri).to_owned())
+            .collect();
+        // Registration can change how cached documents' references resolve.
+        self.clear_retrieved();
         Ok(())
     }
 
     /// Retrieves a registered, embedded, or explicitly retrievable schema, like PHP's `getSchema`.
     pub fn get_schema(&mut self, id: &str) -> Result<Value, SchemaError> {
-        Ok(self.lookup(id, &HashMap::new())?.value().clone())
+        Ok(self.lookup(id, None)?.value().clone())
     }
 
     /// Follows a reference and its leading reference chain, like PHP's `resolveRef`.
     pub fn resolve_ref(&mut self, ref_uri: &str) -> Result<Value, SchemaError> {
         let local = HashMap::new();
-        let node = self.lookup(ref_uri, &local)?;
+        let node = self.lookup(ref_uri, None)?;
         self.follow(node, &local, 1)
     }
 
     /// Resolves a supplied schema's leading references, like PHP's `resolveRefSchema`.
     pub fn resolve_ref_schema(&mut self, schema: &Value) -> Result<Value, SchemaError> {
         self.limits.check_schema(schema)?;
-        let (node, local) = index(PROVIDED, schema.clone(), None, None)?;
+        let (node, local) = index(PROVIDED, schema.clone(), None, None, self.limits)?;
         self.follow(node, &local, 0)
     }
 
@@ -165,7 +192,7 @@ impl SchemaStorage {
                 return Err(SchemaError::CyclicReference(reference.into()));
             }
             let uri = UriResolver::resolve(reference, node.base())?;
-            let next = self.lookup(&uri, local)?;
+            let next = self.lookup(&uri, node.local_scope(local))?;
             held.push(node);
             node = next;
             hops += 1;
@@ -173,37 +200,43 @@ impl SchemaStorage {
     }
 
     pub(crate) fn lookup_registered(&mut self, uri: &str) -> Result<Node, SchemaError> {
-        let registered = |key| self.registrations.contains_key(key) || self.resources.contains_key(key);
-        let base = uri.split_once('#').map_or(uri, |(base, _)| base);
-        if !registered(strip_empty_fragment(uri)) && !registered(base) {
+        let base = resource_base(uri);
+        if !self.registered_bases.contains(base) {
             return Err(SchemaError::ResourceNotFound(uri.into()));
         }
-        self.lookup(uri, &Resources::new())
+        self.lookup(uri, None)
     }
 
-    pub(crate) fn lookup(&mut self, uri: &str, local: &Resources) -> Result<Node, SchemaError> {
+    pub(crate) fn lookup(&mut self, uri: &str, local: Option<&Resources>) -> Result<Node, SchemaError> {
         let key = strip_empty_fragment(uri);
-        if let Some(node) = self.find(key, local) {
-            return Ok(node.clone());
-        }
-        let (base, fragment) = uri
-            .split_once('#')
-            .map_or((uri, ""), |(base, fragment)| (base, fragment));
-        if self.find(base, local).is_none() {
-            if let Some(draft) = Draft::from_uri(base) {
+        let (base, fragment) = uri.split_once('#').unwrap_or((uri, ""));
+        if let Some(draft) = Draft::from_uri(base) {
+            if !self.embedded.contains_key(base) {
                 let (root, aliases) = embedded(draft)?;
                 self.embedded.extend(aliases);
                 self.embedded.insert(base.into(), root);
-            } else if let Some(retriever) = self.retriever.as_ref() {
+            }
+        } else if self.find(key, local).is_none() && self.find(base, local).is_none() {
+            if self.registered_bases.contains(base) {
+                return Err(SchemaError::ResourceNotFound(uri.into()));
+            }
+            if let Some(retriever) = self.retriever.as_ref() {
                 let schema = retriever.retrieve(base)?;
-                self.limits.check_schema(&schema)?;
-                let (_, aliases) = index(base, schema, None, None)?;
-                for (id, node) in aliases {
-                    let resource = id.split_once('#').map_or(id.as_str(), |(resource, _)| resource);
-                    if Draft::from_uri(resource).is_none() {
-                        self.retrieved.entry(id).or_insert(node);
-                    }
+                let nodes = self.limits.check_schema(&schema)?;
+                let remaining_nodes = self.limits.max_schema_nodes.saturating_sub(self.retrieved_nodes);
+                if nodes > remaining_nodes {
+                    return Err(SchemaError::LimitExceeded("max_cached_schema_nodes"));
                 }
+                let mut bytes = self.limits.index_budget().saturating_sub(self.retrieved_bytes);
+                visit_tree(&schema, 0, self.limits.max_depth, &mut |value| {
+                    debit(&mut bytes, value_bytes(value), "max_cached_schema_bytes")
+                })?;
+                let (_, aliases, index_bytes) = index_document(base, schema, None, None, self.limits)?;
+                debit(&mut bytes, index_bytes, "max_cached_schema_bytes")?;
+                self.retrieved
+                    .extend(aliases.into_iter().filter(|(id, _)| resource_base(id) == base));
+                self.retrieved_nodes += nodes;
+                self.retrieved_bytes = self.limits.index_budget() - bytes;
             } else {
                 let parts = UriResolver::parse(base)?;
                 return if parts.scheme.is_some() && parts.scheme.as_deref() != Some("schema-internal") {
@@ -240,12 +273,16 @@ impl SchemaStorage {
         Ok(target)
     }
 
-    fn find<'a>(&'a self, uri: &str, local: &'a Resources) -> Option<&'a Node> {
+    fn find<'a>(&'a self, uri: &str, local: Option<&'a Resources>) -> Option<&'a Node> {
+        let base = resource_base(uri);
+        if Draft::from_uri(base).is_some() {
+            return self.embedded.get(uri);
+        }
+        if self.registered_bases.contains(base) {
+            return self.registrations.get(uri).or_else(|| self.resources.get(uri));
+        }
         local
-            .get(uri)
-            .or_else(|| self.registrations.get(uri))
-            .or_else(|| self.resources.get(uri))
-            .or_else(|| self.embedded.get(uri))
+            .and_then(|scope| scope.get(uri))
             .or_else(|| self.retrieved.get(uri))
     }
 }
@@ -257,7 +294,18 @@ pub(crate) fn index(
     value: Value,
     dialect: Option<Draft>,
     compat: Option<bool>,
+    limits: SecurityLimits,
 ) -> Result<(Node, Resources), SchemaError> {
+    index_document(id, value, dialect, compat, limits).map(|(root, aliases, _)| (root, aliases))
+}
+
+fn index_document(
+    id: &str,
+    value: Value,
+    dialect: Option<Draft>,
+    compat: Option<bool>,
+    limits: SecurityLimits,
+) -> Result<(Node, Resources, usize), SchemaError> {
     UriResolver::parse(id)?;
     if !value.is_object() && !value.is_boolean() {
         return Err(SchemaError::InvalidSchema("expected an object or boolean".into()));
@@ -269,8 +317,11 @@ pub(crate) fn index(
         aliases: &mut aliases,
         sites: &mut sites,
         compat,
+        remaining: limits.index_budget(),
     };
     scanner.visit(&value, "", &base, dialect)?;
+    scanner.charge(base.len())?;
+    let used = limits.index_budget() - scanner.remaining;
     aliases.insert(base.to_string(), String::new());
     let document = Arc::new(Document { value, sites });
     let resources = aliases
@@ -291,6 +342,7 @@ pub(crate) fn index(
             pointer: String::new(),
         },
         resources,
+        used,
     ))
 }
 
@@ -298,9 +350,22 @@ struct Scanner<'a> {
     aliases: &'a mut HashMap<String, String>,
     sites: &'a mut HashMap<String, Site>,
     compat: Option<bool>,
+    remaining: usize,
 }
 
 impl Scanner<'_> {
+    fn charge(&mut self, bytes: usize) -> Result<(), SchemaError> {
+        debit(&mut self.remaining, bytes, "max_schema_index_bytes")
+    }
+
+    fn alias(&mut self, uri: String, path: &str) -> Result<(), SchemaError> {
+        if !self.aliases.contains_key(&uri) {
+            self.charge(uri.len().saturating_add(path.len()))?;
+            self.aliases.insert(uri, path.into());
+        }
+        Ok(())
+    }
+
     fn visit(
         &mut self,
         value: &Value,
@@ -311,11 +376,15 @@ impl Scanner<'_> {
         if !value.is_object() && !value.is_boolean() {
             return Ok(());
         }
-        let dialect = value
-            .get("$schema")
-            .and_then(Value::as_str)
-            .and_then(Draft::from_uri)
-            .or(dialect);
+        let dialect = if self.compat == Some(false) {
+            Some(strict_dialect(value, dialect.unwrap_or_default())?)
+        } else {
+            value
+                .get("$schema")
+                .and_then(Value::as_str)
+                .and_then(Draft::from_uri)
+                .or(dialect)
+        };
         let id = match (self.compat, dialect) {
             (Some(true) | None, _) => value.get("$id").or_else(|| value.get("id")),
             (_, Some(Draft::Draft3 | Draft::Draft4)) => value.get("id"),
@@ -324,16 +393,17 @@ impl Scanner<'_> {
         .and_then(Value::as_str);
         let modern = dialect == Some(Draft::Draft2019_09);
         let base = if let Some(id) = id.filter(|_| modern || path.is_empty() || value.get("$ref").is_none()) {
+            if id.len() > self.remaining {
+                return Err(SchemaError::LimitExceeded("max_schema_index_bytes"));
+            }
             let uri = UriResolver::resolve(id, inherited)?;
             let (base, fragment) = uri.split_once('#').unwrap_or((&uri, ""));
             if !id.starts_with('#') {
-                self.aliases.entry(base.into()).or_insert_with(|| path.into());
+                self.alias(base.into(), path)?;
             }
             if !fragment.is_empty() {
                 let name = percent_decode(fragment).unwrap_or_else(|| fragment.into());
-                self.aliases
-                    .entry(format!("{base}#{name}"))
-                    .or_insert_with(|| path.into());
+                self.alias(format!("{base}#{name}"), path)?;
             }
             if base == inherited.as_ref() {
                 Arc::clone(inherited)
@@ -346,10 +416,16 @@ impl Scanner<'_> {
         if (modern || self.compat != Some(false))
             && let Some(anchor) = value.get("$anchor").and_then(Value::as_str)
         {
-            self.aliases
-                .entry(format!("{base}#{anchor}"))
-                .or_insert_with(|| path.into());
+            if anchor.len() > self.remaining {
+                return Err(SchemaError::LimitExceeded("max_schema_index_bytes"));
+            }
+            self.alias(format!("{base}#{anchor}"), path)?;
         }
+        self.charge(path.len().saturating_add(if Arc::ptr_eq(inherited, &base) {
+            0
+        } else {
+            base.len()
+        }))?;
         self.sites.insert(
             path.into(),
             Site {
@@ -406,6 +482,15 @@ impl Scanner<'_> {
         base: &Arc<str>,
         dialect: Option<Draft>,
     ) -> Result<(), SchemaError> {
+        if !value.is_object() && !value.is_boolean() {
+            return Ok(());
+        }
+        let bytes = suffix.iter().fold(path.len(), |len, segment| {
+            len.saturating_add(segment.len()).saturating_add(1)
+        });
+        if bytes > self.remaining {
+            return Err(SchemaError::LimitExceeded("max_schema_index_bytes"));
+        }
         let mut pointer = path.to_owned();
         append_path(&mut pointer, suffix);
         self.visit(value, &pointer, base, dialect)
@@ -423,7 +508,37 @@ fn strip_empty_fragment(uri: &str) -> &str {
     uri.strip_suffix('#').unwrap_or(uri)
 }
 
-fn embedded(draft: Draft) -> Result<(Node, Resources), SchemaError> {
+fn resource_base(uri: &str) -> &str {
+    uri.split_once('#').map_or(uri, |(base, _)| base)
+}
+
+pub(crate) fn strict_dialect(schema: &Value, fallback: Draft) -> Result<Draft, SchemaError> {
+    let draft = match schema.get("$schema") {
+        Some(value) => value
+            .as_str()
+            .and_then(Draft::from_uri)
+            .ok_or_else(|| SchemaError::InvalidSchema("unsupported or invalid $schema dialect".into()))?,
+        None => fallback,
+    };
+    if draft == Draft::Draft2019_09 {
+        for keyword in ["$recursiveRef", "$recursiveAnchor", "$vocabulary"] {
+            if let Some(value) = schema.get(keyword)
+                && (keyword != "$vocabulary"
+                    || !value.is_object()
+                    || value.as_object().is_some_and(|vocabs| {
+                        vocabs.values().any(|required| *required != Value::Bool(false))
+                    }))
+            {
+                return Err(SchemaError::InvalidSchema(format!(
+                    "unsupported Draft 2019-09 keyword {keyword}"
+                )));
+            }
+        }
+    }
+    Ok(draft)
+}
+
+pub(crate) fn embedded(draft: Draft) -> Result<(Node, Resources), SchemaError> {
     let source = match draft {
         Draft::Draft3 => include_str!("../schemas/json-schema-draft-03.json"),
         Draft::Draft4 => include_str!("../schemas/json-schema-draft-04.json"),
@@ -440,61 +555,89 @@ fn embedded(draft: Draft) -> Result<(Node, Resources), SchemaError> {
             }
         }
     }
-    index(draft.without_fragment(), schema, Some(draft), Some(false))
+    index(
+        draft.without_fragment(),
+        schema,
+        Some(draft),
+        Some(false),
+        SecurityLimits::default(),
+    )
+}
+
+pub(crate) fn debit(remaining: &mut usize, amount: usize, limit: &'static str) -> Result<(), SchemaError> {
+    *remaining = remaining
+        .checked_sub(amount)
+        .ok_or(SchemaError::LimitExceeded(limit))?;
+    Ok(())
+}
+
+pub(crate) fn value_bytes(value: &Value) -> usize {
+    match value {
+        Value::String(text) => text.len(),
+        Value::Number(number) => number.as_str().len(),
+        Value::Object(object) => object
+            .keys()
+            .fold(0usize, |size, key| size.saturating_add(key.len())),
+        Value::Null | Value::Bool(_) | Value::Array(_) => 0,
+    }
 }
 
 impl SecurityLimits {
-    pub(crate) fn check_schema(self, schema: &Value) -> Result<(), SchemaError> {
-        self.check_tree(schema, Some(self.max_schema_nodes))
+    fn index_budget(self) -> usize {
+        self.max_schema_nodes.saturating_mul(128)
+    }
+
+    pub(crate) fn check_schema(self, schema: &Value) -> Result<usize, SchemaError> {
+        let mut remaining = self.max_schema_nodes;
+        visit_tree(schema, 0, self.max_depth, &mut |value| {
+            debit(&mut remaining, 1, "max_schema_nodes")?;
+            check_numeric(value)
+        })?;
+        Ok(self.max_schema_nodes - remaining)
     }
 
     pub(crate) fn check_instance(self, instance: &Value) -> Result<(), SchemaError> {
-        self.check_tree(instance, None)
+        visit_tree(instance, 0, self.max_depth, &mut check_numeric)
     }
 
     pub(crate) fn check_copy(
         self,
         value: &Value,
         depth: usize,
-        budget: &mut usize,
+        steps: &mut usize,
+        bytes: &mut usize,
     ) -> Result<(), SchemaError> {
-        let max_depth = self
-            .max_depth
-            .checked_sub(depth)
-            .ok_or(SchemaError::LimitExceeded("max_depth"))?;
-        let mut budget_limit = Some(*budget);
-        visit_tree(value, 0, max_depth, &mut budget_limit, "max_evaluation_steps")?;
-        if let Some(remaining) = budget_limit {
-            *budget = remaining;
-        }
-        Ok(())
-    }
-
-    fn check_tree(self, value: &Value, mut remaining: Option<usize>) -> Result<(), SchemaError> {
-        visit_tree(value, 0, self.max_depth, &mut remaining, "max_schema_nodes")
+        visit_tree(value, depth, self.max_depth, &mut |value| {
+            debit(steps, 1, "max_evaluation_steps")?;
+            debit(bytes, value_bytes(value), "max_copied_bytes")
+        })
     }
 }
 
-fn visit_tree(
+fn check_numeric(value: &Value) -> Result<(), SchemaError> {
+    if let Some(number) = value.as_number() {
+        crate::scalar::check_number(number.as_str())?;
+    }
+    Ok(())
+}
+
+pub(crate) fn visit_tree(
     value: &Value,
     depth: usize,
     max: usize,
-    remaining: &mut Option<usize>,
-    limit: &'static str,
+    visit: &mut impl FnMut(&Value) -> Result<(), SchemaError>,
 ) -> Result<(), SchemaError> {
     if depth > max {
         return Err(SchemaError::LimitExceeded("max_depth"));
     }
-    if let Some(count) = remaining {
-        *count = count.checked_sub(1).ok_or(SchemaError::LimitExceeded(limit))?;
-    }
+    visit(value)?;
     if let Some(entries) = value.as_object() {
         for child in entries.values() {
-            visit_tree(child, depth + 1, max, remaining, limit)?;
+            visit_tree(child, depth + 1, max, visit)?;
         }
     } else if let Some(items) = value.as_array() {
         for item in items {
-            visit_tree(item, depth + 1, max, remaining, limit)?;
+            visit_tree(item, depth + 1, max, visit)?;
         }
     }
     Ok(())
