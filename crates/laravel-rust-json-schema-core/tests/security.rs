@@ -875,3 +875,298 @@ fn storage_helpers_and_uri_validation_work_directly() {
     assert!(UriResolver::is_valid(uri));
     assert!(!UriResolver::is_valid("http://[bogus"));
 }
+
+#[test]
+fn strict_rejects_unknown_dialects_on_registered_roots_and_fragments() {
+    let unknown_root = "https://example.test/unknown-root";
+    let unused_bad_def = "https://example.test/unused-bad-def";
+    let mut storage = SchemaStorage::new();
+    storage
+        .add_schema(
+            unknown_root,
+            json!({
+                "$schema": "https://example.test/unknown",
+                "$defs": { "leaf": { "type": "string" } }
+            }),
+        )
+        .unwrap();
+    storage
+        .add_schema(
+            unused_bad_def,
+            json!({
+                "$schema": Draft::Draft2019_09.to_uri(),
+                "$defs": { "unused": { "$schema": "https://example.test/unknown" } },
+                "type": "string"
+            }),
+        )
+        .unwrap();
+
+    let mut strict = Validator::new()
+        .with_storage(storage.clone())
+        .with_default_dialect(Draft::Draft2019_09)
+        .with_check_mode(CheckMode::STRICT);
+    for uri in [
+        unknown_root.to_owned(),
+        format!("{unknown_root}#/$defs/leaf"),
+        unused_bad_def.to_owned(),
+    ] {
+        assert_eq!(
+            strict.check_ref(&json!("ok"), &uri),
+            Err(SchemaError::InvalidSchema(
+                "unsupported or invalid $schema dialect".into()
+            )),
+            "expected strict failure for {uri}"
+        );
+    }
+    assert_eq!(
+        strict.check(
+            &json!("ok"),
+            &json!({"$ref": format!("{unknown_root}#/$defs/leaf")})
+        ),
+        Err(SchemaError::InvalidSchema(
+            "unsupported or invalid $schema dialect".into()
+        ))
+    );
+    assert_eq!(
+        strict.check(&json!("ok"), &json!({"$ref": unused_bad_def})),
+        Err(SchemaError::InvalidSchema(
+            "unsupported or invalid $schema dialect".into()
+        ))
+    );
+
+    let mut compat = Validator::new()
+        .with_storage(storage)
+        .with_default_dialect(Draft::Draft2019_09);
+    assert!(
+        compat
+            .check_ref(&json!("ok"), &format!("{unknown_root}#/$defs/leaf"))
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn validate_schema_checks_nested_external_refs_and_preserves_errors_in_combinators() {
+    let bad = "https://example.test/bad-external";
+    let custom = "https://example.test/custom-external";
+    let cyclic = "https://example.test/cyclic-external";
+    let mut storage = SchemaStorage::new();
+    storage
+        .add_schema(bad, json!({"type": "string", "minLength": -1}))
+        .unwrap();
+    storage
+        .add_schema(
+            custom,
+            json!({"custom": {"sub": {"type": "string", "minLength": -2}}}),
+        )
+        .unwrap();
+    storage
+        .add_schema(
+            cyclic,
+            json!({
+                "type": "object",
+                "properties": { "next": { "$ref": cyclic } }
+            }),
+        )
+        .unwrap();
+
+    let mut validator = Validator::new()
+        .with_storage(storage)
+        .with_default_dialect(Draft::Draft7)
+        .with_check_mode(CheckMode::VALIDATE_SCHEMA);
+
+    let prop_schema = json!({"properties": {"item": {"$ref": bad}}});
+    let mask = validator.check(&json!({"item": "ok"}), &prop_schema).unwrap();
+    assert!(mask.contains(ErrorContext::SCHEMA_VALIDATION));
+    assert!(
+        validator
+            .errors_for_context(ErrorContext::SCHEMA_VALIDATION)
+            .iter()
+            .any(|error| error.pointer == "/minLength")
+    );
+
+    let custom_schema = json!({"properties": {"item": {"$ref": format!("{custom}#/custom/sub")}}});
+    assert!(
+        validator
+            .check(&json!({"item": "ok"}), &custom_schema)
+            .unwrap()
+            .contains(ErrorContext::SCHEMA_VALIDATION)
+    );
+
+    for combinator_schema in [
+        json!({"anyOf": [{"$ref": bad}, true]}),
+        json!({"not": {"$ref": bad}}),
+    ] {
+        assert!(
+            validator
+                .check(&json!(123), &combinator_schema)
+                .unwrap()
+                .contains(ErrorContext::SCHEMA_VALIDATION)
+        );
+    }
+
+    assert!(
+        validator
+            .check(
+                &json!({"next": {"next": {}}}),
+                &json!({"properties": {"next": {"$ref": cyclic}}})
+            )
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn step_budget_charges_dependencies_type_unions_tuples_and_patterns() {
+    let mut limits = SecurityLimits::default();
+    limits.max_evaluation_steps = 10;
+    let mut tight = Validator::new()
+        .with_default_dialect(Draft::Draft7)
+        .with_limits(limits);
+
+    let deps: serde_json::Map<String, Value> =
+        (0..20).map(|index| (format!("k{index}"), json!(["a"]))).collect();
+    assert_eq!(
+        tight.check(&json!({}), &json!({"dependencies": deps})),
+        Err(SchemaError::LimitExceeded("max_evaluation_steps"))
+    );
+
+    let reqs: Vec<Value> = (0..20).map(|index| json!(format!("r{index}"))).collect();
+    assert_eq!(
+        tight.check(
+            &json!({"trigger": 1}),
+            &json!({"dependencies": {"trigger": reqs}})
+        ),
+        Err(SchemaError::LimitExceeded("max_evaluation_steps"))
+    );
+
+    let union: Vec<Value> = (0..20).map(|_| json!("integer")).collect();
+    assert_eq!(
+        tight.check(&json!("text"), &json!({"type": union})),
+        Err(SchemaError::LimitExceeded("max_evaluation_steps"))
+    );
+
+    let long_tuple: Vec<Value> = (0..20).map(|i| json!(i)).collect();
+    assert_eq!(
+        tight.check(
+            &Value::Array(long_tuple),
+            &json!({"items": [{"type": "integer"}]})
+        ),
+        Err(SchemaError::LimitExceeded("max_evaluation_steps"))
+    );
+
+    let long_text = "a".repeat(4096);
+    assert_eq!(
+        tight.check(&json!(long_text), &json!({"pattern": "^a+$"})),
+        Err(SchemaError::LimitExceeded("max_evaluation_steps"))
+    );
+}
+
+#[test]
+fn content_media_type_validates_syntax_and_honors_budgets() {
+    let mut limits = SecurityLimits::default();
+    limits.max_depth = 4;
+    limits.max_evaluation_steps = 32;
+    let mut validator = Validator::new()
+        .with_default_dialect(Draft::Draft7)
+        .with_check_mode(CheckMode::STRICT)
+        .with_limits(limits);
+    let schema = json!({"contentMediaType": "application/json"});
+    assert!(
+        validator
+            .check(
+                &json!(r#"{"a":[1,-2.5e+3,true,false,null,"\uD83D\uDE00"]}"#),
+                &schema
+            )
+            .unwrap()
+            .is_empty()
+    );
+    for malformed in [
+        "[1,]",
+        "01",
+        "\"\\uD800\"",
+        "\"\\uDC00\"",
+        "\"\\uD800\\u0041\"",
+        "\"a\nb\"",
+        "{} trailing",
+    ] {
+        let mask = validator.check(&json!(malformed), &schema).unwrap();
+        assert!(!mask.is_empty(), "expected invalid JSON for {malformed}");
+        assert_eq!(
+            validator.errors()[0].constraint,
+            ConstraintError::ContentMediaType
+        );
+    }
+    assert_eq!(
+        validator.check(&json!("[[[[[[]]]]]]"), &schema),
+        Err(SchemaError::LimitExceeded("max_depth"))
+    );
+    let dense = format!("[{}]", vec!["0"; 40].join(","));
+    assert_eq!(
+        validator.check(&json!(dense), &schema),
+        Err(SchemaError::LimitExceeded("max_evaluation_steps"))
+    );
+}
+
+#[test]
+fn modern_any_of_rechecks_all_branches_after_mutation() {
+    let mut validator = Validator::new().with_default_dialect(Draft::Draft2019_09);
+    let mut data = json!({"b": 3});
+    let schema = json!({
+        "anyOf": [
+            {"properties": {"a": {"default": 2}}},
+            {"required": ["a"], "properties": {"b": true}}
+        ],
+        "unevaluatedProperties": false
+    });
+    assert!(
+        validator
+            .validate(
+                &mut data,
+                Some(&schema),
+                Some(CheckMode::STRICT | CheckMode::APPLY_DEFAULTS)
+            )
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(data, json!({"a": 2, "b": 3}));
+}
+
+#[test]
+fn with_retriever_clears_cached_retrieved_documents_and_aliases() {
+    let uri = "https://example.test/policy";
+    let anchor = "https://example.test/policy#target";
+    let mut storage = SchemaStorage::new().with_retriever(move |requested: &str| {
+        if requested == uri {
+            Ok(json!({
+                "$id": uri,
+                "$defs": { "t": { "$anchor": "target", "type": "string" } },
+                "type": "string"
+            }))
+        } else {
+            Err(SchemaError::RemoteRetrievalDisabled(requested.into()))
+        }
+    });
+    assert_eq!(storage.get_schema(anchor).unwrap()["type"], "string");
+
+    let mut updated = storage.with_retriever(move |requested: &str| {
+        if requested == uri {
+            Ok(json!({
+                "$id": uri,
+                "$defs": { "t": { "$anchor": "target", "type": "integer" } },
+                "type": "integer"
+            }))
+        } else {
+            Err(SchemaError::RemoteRetrievalDisabled(requested.into()))
+        }
+    });
+    assert_eq!(updated.get_schema(anchor).unwrap()["type"], "integer");
+
+    let mut validator = Validator::new().with_storage(updated);
+    let by_root = json!({"$ref": uri});
+    let by_anchor = json!({"$ref": anchor});
+    assert!(!validator.check(&json!("ok"), &by_root).unwrap().is_empty());
+    assert!(validator.check(&json!(42), &by_root).unwrap().is_empty());
+    assert!(!validator.check(&json!("ok"), &by_anchor).unwrap().is_empty());
+    assert!(validator.check(&json!(42), &by_anchor).unwrap().is_empty());
+}

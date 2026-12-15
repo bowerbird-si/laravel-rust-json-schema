@@ -56,11 +56,13 @@ pub(crate) struct Node {
 struct Document {
     value: Value,
     sites: HashMap<String, Site>,
+    strict_error: Option<String>,
 }
 
 struct Site {
     base: Arc<str>,
     dialect: Option<Draft>,
+    strict_error: Option<Arc<str>>,
 }
 
 impl Node {
@@ -87,6 +89,29 @@ impl Node {
 
     pub(crate) fn identity(&self) -> (*const (), &str) {
         (Arc::as_ptr(&self.document).cast(), &self.pointer)
+    }
+
+    pub(crate) fn document_ptr(&self) -> *const () {
+        Arc::as_ptr(&self.document).cast()
+    }
+
+    pub(crate) fn is_root(&self) -> bool {
+        self.pointer.is_empty()
+    }
+
+    pub(crate) fn root(&self) -> Self {
+        Self {
+            document: Arc::clone(&self.document),
+            pointer: String::new(),
+        }
+    }
+
+    pub(crate) fn site_strict_error(&self) -> Option<&str> {
+        self.site().and_then(|site| site.strict_error.as_deref())
+    }
+
+    pub(crate) fn document_strict_error(&self) -> Option<&str> {
+        self.document.strict_error.as_deref()
     }
 
     fn site(&self) -> Option<&Site> {
@@ -117,6 +142,7 @@ impl SchemaStorage {
     /// Installs the explicit counterpart of PHP's `UriRetrieverInterface`.
     #[must_use]
     pub fn with_retriever(mut self, retriever: impl SchemaRetriever + 'static) -> Self {
+        self.clear_retrieved();
         self.retriever = Some(Arc::new(retriever));
         self
     }
@@ -318,12 +344,18 @@ fn index_document(
         sites: &mut sites,
         compat,
         remaining: limits.index_budget(),
+        document_strict_error: None,
     };
-    scanner.visit(&value, "", &base, dialect)?;
+    scanner.visit(&value, "", &base, dialect, None)?;
     scanner.charge(base.len())?;
     let used = limits.index_budget() - scanner.remaining;
+    let strict_error = scanner.document_strict_error;
     aliases.insert(base.to_string(), String::new());
-    let document = Arc::new(Document { value, sites });
+    let document = Arc::new(Document {
+        value,
+        sites,
+        strict_error,
+    });
     let resources = aliases
         .into_iter()
         .map(|(uri, pointer)| {
@@ -351,6 +383,7 @@ struct Scanner<'a> {
     sites: &'a mut HashMap<String, Site>,
     compat: Option<bool>,
     remaining: usize,
+    document_strict_error: Option<String>,
 }
 
 impl Scanner<'_> {
@@ -372,18 +405,39 @@ impl Scanner<'_> {
         path: &str,
         inherited: &Arc<str>,
         dialect: Option<Draft>,
+        inherited_strict_error: Option<&Arc<str>>,
     ) -> Result<(), SchemaError> {
         if !value.is_object() && !value.is_boolean() {
             return Ok(());
         }
-        let dialect = if self.compat == Some(false) {
-            Some(strict_dialect(value, dialect.unwrap_or_default())?)
+        let (dialect, site_strict_error) = if self.compat == Some(false) {
+            (Some(strict_dialect(value, dialect.unwrap_or_default())?), None)
         } else {
-            value
-                .get("$schema")
-                .and_then(Value::as_str)
-                .and_then(Draft::from_uri)
-                .or(dialect)
+            let mut site_error = inherited_strict_error.cloned();
+            let resolved = match value.get("$schema") {
+                Some(raw) => match raw.as_str().and_then(Draft::from_uri) {
+                    Some(draft) => {
+                        site_error = None;
+                        Some(draft)
+                    }
+                    None => {
+                        let msg: Arc<str> = Arc::from("unsupported or invalid $schema dialect");
+                        if self.document_strict_error.is_none() {
+                            self.document_strict_error = Some(msg.to_string());
+                        }
+                        site_error = Some(msg);
+                        dialect
+                    }
+                },
+                None => dialect,
+            };
+            if self.document_strict_error.is_none()
+                && let Err(SchemaError::InvalidSchema(msg)) =
+                    strict_dialect(value, resolved.unwrap_or_default())
+            {
+                self.document_strict_error = Some(msg);
+            }
+            (resolved, site_error)
         };
         let id = match (self.compat, dialect) {
             (Some(true) | None, _) => value.get("$id").or_else(|| value.get("id")),
@@ -431,28 +485,37 @@ impl Scanner<'_> {
             Site {
                 base: Arc::clone(&base),
                 dialect,
+                strict_error: site_strict_error.clone(),
             },
         );
         let Some(object) = value.as_object() else {
             return Ok(());
         };
+        let strict_ref = site_strict_error.as_ref();
         for (key, child) in object {
             match key.as_str() {
                 "properties" | "patternProperties" | "definitions" | "$defs" | "dependencies"
                 | "dependentSchemas" => {
                     if let Some(entries) = child.as_object() {
                         for (name, schema) in entries {
-                            self.child(schema, path, &[key, name], &base, dialect)?;
+                            self.child(schema, path, &[key, name], &base, dialect, strict_ref)?;
                         }
                     }
                 }
                 "items" | "extends" | "type" | "disallow" | "allOf" | "anyOf" | "oneOf" => {
                     if let Some(list) = child.as_array() {
                         for (index, schema) in list.iter().enumerate() {
-                            self.child(schema, path, &[key, &index.to_string()], &base, dialect)?;
+                            self.child(
+                                schema,
+                                path,
+                                &[key, &index.to_string()],
+                                &base,
+                                dialect,
+                                strict_ref,
+                            )?;
                         }
                     } else {
-                        self.child(child, path, &[key], &base, dialect)?;
+                        self.child(child, path, &[key], &base, dialect, strict_ref)?;
                     }
                 }
                 "additionalProperties"
@@ -466,7 +529,7 @@ impl Scanner<'_> {
                 | "unevaluatedItems"
                 | "unevaluatedProperties"
                 | "contentSchema" => {
-                    self.child(child, path, &[key], &base, dialect)?;
+                    self.child(child, path, &[key], &base, dialect, strict_ref)?;
                 }
                 _ => {}
             }
@@ -481,6 +544,7 @@ impl Scanner<'_> {
         suffix: &[&str],
         base: &Arc<str>,
         dialect: Option<Draft>,
+        inherited_strict_error: Option<&Arc<str>>,
     ) -> Result<(), SchemaError> {
         if !value.is_object() && !value.is_boolean() {
             return Ok(());
@@ -493,7 +557,7 @@ impl Scanner<'_> {
         }
         let mut pointer = path.to_owned();
         append_path(&mut pointer, suffix);
-        self.visit(value, &pointer, base, dialect)
+        self.visit(value, &pointer, base, dialect, inherited_strict_error)
     }
 }
 

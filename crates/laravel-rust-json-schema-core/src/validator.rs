@@ -159,11 +159,18 @@ impl Validator {
                 ..EvaluationState::default()
             },
         };
+        if mode.contains(CheckMode::STRICT)
+            && let Some(msg) = root.document_strict_error()
+        {
+            return Err(SchemaError::InvalidSchema(msg.into()));
+        }
         if mode.contains(CheckMode::VALIDATE_SCHEMA) {
             evaluator.validate_schema_chain(root)?;
         }
         evaluator.eval(root, value)?;
-        self.errors = evaluator.state.errors;
+        let mut errors = evaluator.state.schema_errors;
+        errors.append(&mut evaluator.state.errors);
+        self.errors = errors;
         let mut seen = HashSet::new();
         let mut keep = self
             .errors
@@ -257,6 +264,7 @@ impl Annotations {
 #[derive(Default)]
 struct EvaluationState {
     errors: Vec<ValidationError>,
+    schema_errors: Vec<ValidationError>,
     path: Vec<String>,
     active: HashSet<(*const (), String, usize)>,
     steps: usize,
@@ -268,6 +276,8 @@ struct EvaluationState {
     regex_compilations: usize,
     dialect: Draft,
     regexes: HashMap<String, Arc<Regex>>,
+    validated_docs: HashSet<*const ()>,
+    validated_fragments: HashSet<(*const (), String)>,
 }
 
 struct Evaluator<'a> {
@@ -316,7 +326,7 @@ impl Evaluator<'_> {
         if self.mode.contains(CheckMode::EXCEPTIONS) {
             return Err(SchemaError::ValidationFailed(error));
         }
-        if self.state.errors.len() >= self.limits.max_errors {
+        if self.state.errors.len() + self.state.schema_errors.len() >= self.limits.max_errors {
             return Err(SchemaError::LimitExceeded("max_errors"));
         }
         self.state.diagnostic_bytes += diagnostic_bytes(&error);
@@ -416,10 +426,34 @@ impl Evaluator<'_> {
             return Err(SchemaError::LimitExceeded("max_ref_hops"));
         }
         let target = self.target(node, reference)?;
+        if self.mode.contains(CheckMode::STRICT)
+            && let Some(msg) = target.document_strict_error()
+        {
+            return Err(SchemaError::InvalidSchema(msg.into()));
+        }
+        if self.mode.contains(CheckMode::VALIDATE_SCHEMA) {
+            let fallback = self.dialect(node).unwrap_or(self.state.dialect);
+            self.validate_target_once(&target, fallback)?;
+        }
         self.state.hops += 1;
         let result = self.eval(&target, value);
         self.state.hops -= 1;
         result
+    }
+
+    fn validate_target_once(&mut self, node: &Node, fallback: Draft) -> Result<Draft, SchemaError> {
+        let doc_ptr = node.document_ptr();
+        let mut draft = node.dialect().unwrap_or(fallback);
+        if self.state.validated_docs.insert(doc_ptr) {
+            draft = self.validate_schema(&node.root(), fallback)?;
+        }
+        if !node.is_root() {
+            let key = (doc_ptr, node.identity().1.to_owned());
+            if self.state.validated_fragments.insert(key) {
+                draft = self.validate_schema(node, draft)?;
+            }
+        }
+        Ok(draft)
     }
 
     fn validate_schema_chain(&mut self, root: &Node) -> Result<(), SchemaError> {
@@ -427,7 +461,7 @@ impl Evaluator<'_> {
         let mut chain: Vec<Node> = Vec::new();
         let mut dialect = self.state.dialect;
         loop {
-            dialect = self.validate_schema(&node, dialect)?;
+            dialect = self.validate_target_once(&node, dialect)?;
             let Some(reference) = node.value().get("$ref").and_then(Value::as_str) else {
                 return Ok(());
             };
@@ -457,7 +491,9 @@ impl Evaluator<'_> {
         // This lookup is reserved for embedded resources, including their nested references.
         let meta = self.storage.lookup(draft.without_fragment(), None)?;
         let mut schema = root.value().clone();
-        let start = self.state.errors.len();
+        let saved_path = std::mem::take(&mut self.state.path);
+        let saved_errors = std::mem::take(&mut self.state.errors);
+        let saved_defaults = std::mem::take(&mut self.state.defaults);
         let mut checker = Evaluator {
             storage: self.storage,
             local: self.local,
@@ -466,21 +502,36 @@ impl Evaluator<'_> {
             context: ErrorContext::SCHEMA_VALIDATION,
             state: std::mem::take(&mut self.state),
         };
-        match checker.eval(&meta, &mut schema) {
+        let eval_result = checker.eval(&meta, &mut schema);
+        let emit_result = if eval_result.is_ok() && !checker.state.errors.is_empty() {
+            checker.emit(C::InvalidSchema, "Schema did not pass validation")
+        } else {
+            Ok(())
+        };
+        let mut produced = std::mem::take(&mut checker.state.errors);
+        checker.state.schema_errors.append(&mut produced);
+        checker.state.path = saved_path;
+        checker.state.errors = saved_errors;
+        checker.state.defaults = saved_defaults;
+        self.state = checker.state;
+        match eval_result {
             Ok(_) => {}
             Err(SchemaError::ValidationFailed(error)) => {
                 return Err(SchemaError::InvalidSchema(error.to_string()));
             }
             Err(error) => return Err(error),
         }
-        if checker.state.errors.len() != start {
-            checker.emit(C::InvalidSchema, "Schema did not pass validation")?;
-        }
-        self.state = checker.state;
+        emit_result?;
         Ok(draft)
     }
 
     fn evaluate(&mut self, node: &Node, value: &mut Value) -> Result<Annotations, SchemaError> {
+        let dialect = self.dialect(node);
+        if dialect.is_some()
+            && let Some(msg) = node.site_strict_error()
+        {
+            return Err(SchemaError::InvalidSchema(msg.into()));
+        }
         let schema = node.value();
         if let Some(accept) = schema.as_bool() {
             if !accept {
@@ -493,7 +544,6 @@ impl Evaluator<'_> {
                 "expected an object or boolean subschema".into(),
             ));
         }
-        let dialect = self.dialect(node);
         if let Some(draft) = dialect {
             strict_dialect(schema, draft)?;
         }
@@ -614,6 +664,7 @@ impl Evaluator<'_> {
                 continue;
             }
             for (index, option) in options.iter().enumerate() {
+                self.step()?;
                 if let Some(kind) = option.as_str() {
                     if scalar::matches_type(value, kind, dialect, self.mode)? {
                         return Ok(true);
@@ -730,7 +781,6 @@ impl Evaluator<'_> {
         let modern_any = !exact && self.dialect(node) == Some(Draft::Draft2019_09);
         let start = self.state.errors.len();
         let mut matches = 0;
-        let mut matched_branches = Vec::new();
         let mut mutated = false;
         let mut replacement = None;
         let mut annotations = Annotations::default();
@@ -747,14 +797,13 @@ impl Evaluator<'_> {
             };
             if self.state.errors.len() == branch_start {
                 matches += 1;
-                if modern_any && let Some(candidate) = &candidate {
-                    matched_branches.push(index);
-                    mutated = mutated || candidate != value;
-                }
-                annotations.merge(evaluated);
                 if matches == 1 {
+                    if modern_any && let Some(candidate) = &candidate {
+                        mutated = candidate != value;
+                    }
                     replacement = candidate;
                 }
+                annotations.merge(evaluated);
                 if !exact && !modern_any {
                     break;
                 }
@@ -765,16 +814,18 @@ impl Evaluator<'_> {
             if let Some(replacement) = replacement {
                 *value = replacement;
             }
-            if mutated && matched_branches.len() > 1 {
+            if modern_any && mutated {
                 annotations = Annotations::default();
+                let mut committed_matches = 0usize;
                 let mode = self.mode;
                 self.mode
                     .remove(CheckMode::COERCE_TYPES | CheckMode::APPLY_DEFAULTS);
                 let result = (|| {
-                    for index in matched_branches {
+                    for index in 0..count {
                         if let Some((evaluated, _)) =
                             self.probe(&node.child(&[keyword, &index.to_string()]), value)?
                         {
+                            committed_matches += 1;
                             annotations.merge(evaluated);
                         }
                     }
@@ -782,6 +833,10 @@ impl Evaluator<'_> {
                 })();
                 self.mode = mode;
                 result?;
+                if committed_matches == 0 {
+                    self.emit(constraint, "Failed to match at least one schema")?;
+                    return Ok(());
+                }
             }
             notes.merge(annotations);
         } else {
@@ -1070,6 +1125,7 @@ impl Evaluator<'_> {
             }
             if let Some(dependencies) = schema.get(keyword).and_then(Value::as_object) {
                 for (key, rule) in dependencies {
+                    self.step()?;
                     if value.get(key).is_none() {
                         continue;
                     }
@@ -1079,8 +1135,11 @@ impl Evaluator<'_> {
                         let needed = rule
                             .as_array()
                             .map_or_else(|| std::slice::from_ref(rule), Vec::as_slice);
-                        for name in needed.iter().filter_map(Value::as_str) {
-                            if value.get(name).is_none() {
+                        for entry in needed {
+                            self.step()?;
+                            if let Some(name) = entry.as_str()
+                                && value.get(name).is_none()
+                            {
                                 self.emit(
                                     C::Dependencies,
                                     format_args!("The property {key} depends on {name}, which is missing"),
@@ -1237,6 +1296,7 @@ impl Evaluator<'_> {
         if let Some(rules) = schema.get("items") {
             let mut denied = false;
             for (index, item) in items.iter_mut().enumerate() {
+                self.step()?;
                 let index_string = index.to_string();
                 let child = if let Some(tuple) = rules.as_array() {
                     if index < tuple.len() {
@@ -1404,13 +1464,14 @@ impl Evaluator<'_> {
                     )?;
                 }
             }
-            if let Some(pattern) = schema.get("pattern").and_then(Value::as_str)
-                && !self.regex(pattern)?.is_match(text)
-            {
-                self.emit(
-                    C::Pattern,
-                    format_args!("Does not match the regex pattern {pattern}"),
-                )?;
+            if let Some(pattern) = schema.get("pattern").and_then(Value::as_str) {
+                self.charge_steps(1 + text.len().div_ceil(256))?;
+                if !self.regex(pattern)?.is_match(text) {
+                    self.emit(
+                        C::Pattern,
+                        format_args!("Does not match the regex pattern {pattern}"),
+                    )?;
+                }
             }
             if matches!(dialect, Some(Draft::Draft7 | Draft::Draft2019_09)) {
                 self.content(schema, text)?;
@@ -1596,7 +1657,9 @@ impl Evaluator<'_> {
         if let Some(media_type) = media_type {
             let parsed = match (media_type.as_str(), std::str::from_utf8(bytes)) {
                 (Some("application/json"), Ok(text)) => {
-                    crate::parse_json_bounded(text, self.limits.max_depth)
+                    crate::json::validate_json_syntax_bounded(text, self.limits.max_depth, |steps| {
+                        self.charge_steps(steps)
+                    })
                 }
                 _ => Err(SchemaError::InvalidArgument(
                     "unsupported or invalid media type".into(),

@@ -4,7 +4,7 @@ install = "cargo add --git https://github.com/bowerbird-si/laravel-rust-json-sch
 
 [[feature]]
 title = "Draft 3 through Draft 2019-09"
-text = "Supports Draft 3, Draft 4, Draft 6, Draft 7, and Draft 2019-09 in both PHP compatibility mode and strict dialect mode, with offline meta-schemas."
+text = "Supports Draft 3, 4, 6, 7, and 2019-09 (excluding $recursiveRef, $recursiveAnchor, and required $vocabulary, which fail closed in strict mode), with offline meta-schemas."
 
 [[feature]]
 title = "Offline by default"
