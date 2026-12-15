@@ -4,12 +4,9 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-json-schema/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-json-schema/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/laravel-rust-json-schema/blob/main/docs/index.md) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20129%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
 <!-- /kit:badges -->
 
-Rust port of [`justinrainbow/json-schema`](https://github.com/jsonrainbow/json-schema): JSON Schema validation for drafts 3, 4, 6, 7, and 2019-09 with $ref resolution, format assertions, and type coercion.
+Rust port of [`justinrainbow/json-schema`](https://github.com/jsonrainbow/json-schema): JSON Schema validation for drafts 3, 4, 6, 7, and 2019-09 with `$ref` resolution, format assertions, and type coercion.
 
-It aims to produce the same output as the PHP package on Laravel for Rust, and is tested against fixtures
-that PHP itself generates.
-
-**Status:** in development, not released yet.
+Validates JSON documents in both a framework-free core crate (`laravel-rust-json-schema-core`) and a Laravel for Rust 0.3 adapter (`laravel-rust-json-schema`). Tested against 129 PHP-generated fixtures and 7,125 cases from the official JSON Schema Test Suite (`json-schema-org/JSON-Schema-Test-Suite`, MIT).
 
 ## Quick start
 
@@ -19,10 +16,48 @@ laravel-rust-json-schema = { git = "https://github.com/bowerbird-si/laravel-rust
 ```
 
 ```rust
-//! Quick start: the README shows this program, and CI builds and runs it.
+use laravel::{Application, validation::Rules};
+use laravel_rust_json_schema::{CheckMode, JsonSchema, JsonSchemaServiceProvider, Validator};
+use serde_json::json;
 
-fn main() {
-    println!("laravel-rust-json-schema {}", laravel_rust_json_schema::version());
+const ORDER: &str = "https://example.test/schemas/order";
+
+#[tokio::main]
+async fn main() -> laravel::Result<()> {
+    let schema = json!({
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "required": ["quantity"],
+        "properties": {"quantity": {"type": "integer", "minimum": 1}}
+    });
+    let mut payload = json!({"quantity": "3"});
+    let mut validator = Validator::new().with_check_mode(CheckMode::STRICT);
+    assert!(!validator.check(&payload, &schema)?.is_empty());
+    assert!(
+        validator
+            .validate(
+                &mut payload,
+                Some(&schema),
+                Some(CheckMode::STRICT | CheckMode::COERCE_TYPES)
+            )?
+            .is_empty()
+    );
+    assert_eq!(payload, json!({"quantity": 3}));
+
+    let app = Application::configure()
+        .with_env("APP_ENV", "testing")
+        .with_providers(|providers| {
+            providers.add(JsonSchemaServiceProvider::new().with_schema(ORDER, schema));
+        })
+        .create();
+    app.boot().await?;
+    app.scope(async || {
+        let rules = Rules::new().field("order", [JsonSchema::from_ref(ORDER).strict(true)]);
+        let input = [("order".to_owned(), payload)].into_iter().collect();
+        rules.validate(&input).await
+    })
+    .await?;
+    Ok(())
 }
 ```
 
@@ -52,7 +87,7 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 ## Installation and configuration
 
-See the [guide](https://github.com/bowerbird-si/laravel-rust-json-schema/blob/main/docs/index.md).
+See the [Getting started](docs/getting-started.md), [Configuration](docs/configuration.md), and [Security](docs/security.md) guides in [`docs/index.md`](docs/index.md).
 
 ## Compatibility
 
@@ -64,7 +99,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-json-schema/blob/ma
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-38 tests · 129 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
+41 tests · 129 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
@@ -82,7 +117,10 @@ sure, open an issue first.
 
 ## Credits
 
-Based on [justinrainbow/json-schema](https://github.com/jsonrainbow/json-schema). Its licence notice is in [NOTICE](NOTICE).
+- Based on [`justinrainbow/json-schema`](https://github.com/jsonrainbow/json-schema) (MIT).
+- Verified against [`json-schema-org/JSON-Schema-Test-Suite`](https://github.com/json-schema-org/JSON-Schema-Test-Suite) (MIT).
+
+Their licence notices are in [NOTICE](NOTICE).
 
 ## Status and licence
 

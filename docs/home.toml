@@ -1,0 +1,125 @@
+tagline = "Rust port of justinrainbow/json-schema: JSON Schema validation for drafts 3, 4, 6, 7, and 2019-09."
+lead = "Validates JSON payloads across Draft 3, 4, 6, 7, and 2019-09 with offline meta-schemas, $ref and $anchor resolution, format assertions, type coercion, default values, and bounded security limits. Verified against 129 PHP fixtures and 7,125 official JSON Schema Test Suite cases."
+install = "cargo add --git https://github.com/bowerbird-si/laravel-rust-json-schema laravel-rust-json-schema"
+
+[[feature]]
+title = "Draft 3 through Draft 2019-09"
+text = "Supports Draft 3, Draft 4, Draft 6, Draft 7, and Draft 2019-09 in both PHP compatibility mode and strict dialect mode, with offline meta-schemas."
+
+[[feature]]
+title = "Offline by default"
+text = "Remote HTTP, HTTPS, and file:// $ref retrieval is disabled by default to prevent SSRF and local file disclosure; register external schemas explicitly."
+
+[[feature]]
+title = "Bounded untrusted evaluation"
+text = "Enforces cycle detection, recursion depth, reference hops, evaluation steps, schema node counts, and linear-time regex size limits."
+
+[[feature]]
+title = "Type coercion and defaults"
+text = "Matches PHP CHECK_MODE_COERCE_TYPES, CHECK_MODE_EARLY_COERCE, CHECK_MODE_APPLY_DEFAULTS, and CHECK_MODE_ONLY_REQUIRED_DEFAULTS."
+
+[[feature]]
+title = "Laravel 0.3 validation rule"
+text = "Ships JsonSchemaServiceProvider, JsonSchemaConfig, JsonSchemaService, and the JsonSchema validation rule for inline or pre-registered schemas."
+
+[[feature]]
+title = "Framework-free core crate"
+text = "Use laravel-rust-json-schema-core in any Rust service, worker, or CLI without depending on Laravel for Rust."
+
+[[example]]
+title = "Validate and coerce with the core validator"
+text = "Check a document in strict Draft 7 mode, then coerce compatible values in place."
+lang = "rust"
+code = """
+use laravel_rust_json_schema::{CheckMode, SchemaError, Validator};
+use serde_json::json;
+
+fn coerce_order() -> Result<(), SchemaError> {
+    let schema = json!({
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "required": ["quantity"],
+        "properties": {"quantity": {"type": "integer", "minimum": 1}}
+    });
+    let mut payload = json!({"quantity": "3"});
+    let mut validator = Validator::new().with_check_mode(CheckMode::STRICT);
+
+    assert!(!validator.check(&payload, &schema)?.is_empty());
+    validator.validate(
+        &mut payload,
+        Some(&schema),
+        Some(CheckMode::STRICT | CheckMode::COERCE_TYPES),
+    )?;
+    assert!(validator.is_valid());
+    assert_eq!(payload, json!({"quantity": 3}));
+    Ok(())
+}
+"""
+
+[[example]]
+title = "Register schemas and validate a Laravel input"
+text = "Pre-register schemas on JsonSchemaServiceProvider and reference them by URI in the JsonSchema rule."
+lang = "rust"
+code = """
+use laravel::{Application, validation::Rules};
+use laravel_rust_json_schema::{JsonSchema, JsonSchemaServiceProvider};
+use serde_json::json;
+
+const ORDER: &str = "https://example.test/schemas/order";
+
+async fn validate_order(payload: serde_json::Value) -> laravel::Result<()> {
+    let schema = json!({
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "required": ["quantity"],
+        "properties": {"quantity": {"type": "integer", "minimum": 1}}
+    });
+
+    let app = Application::configure()
+        .with_env("APP_ENV", "testing")
+        .with_providers(|providers| {
+            providers.add(JsonSchemaServiceProvider::new().with_schema(ORDER, schema));
+        })
+        .create();
+    app.boot().await?;
+
+    app.scope(async || {
+        let rules = Rules::new().field("order", [JsonSchema::from_ref(ORDER).strict(true)]);
+        let input = [("order".to_owned(), payload)].into_iter().collect();
+        rules.validate(&input).await
+    })
+    .await
+}
+"""
+
+[[example]]
+title = "Inspect structured error pointers"
+text = "Read PHP-compatible property paths, JSON Pointers, and ConstraintError variants for failed fields."
+lang = "rust"
+code = """
+use laravel_rust_json_schema::{ConstraintError, SchemaError, Validator};
+use serde_json::json;
+
+fn inspect_errors() -> Result<(), SchemaError> {
+    let schema = json!({
+        "type": "object",
+        "properties": {
+            "items": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {"price": {"type": "number"}}
+                }
+            }
+        }
+    });
+    let mut validator = Validator::new();
+    validator.check(&json!({"items": [{"price": "free"}]}), &schema)?;
+
+    let error = &validator.errors()[0];
+    assert_eq!(error.property, "items[0].price");
+    assert_eq!(error.pointer, "/items/0/price");
+    assert_eq!(error.constraint, ConstraintError::Type);
+    Ok(())
+}
+"""
