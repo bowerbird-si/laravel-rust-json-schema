@@ -7,7 +7,7 @@ Draft 3, 4, 6, 7, and 2019-09.
 
 ```toml
 [dependencies]
-laravel-rust-json-schema-core = { git = "https://github.com/bowerbird-si/laravel-rust-json-schema" }
+laravel-rust-json-schema-core = "0.1"
 serde_json = "1.0.157"
 ```
 
