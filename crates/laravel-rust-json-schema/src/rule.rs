@@ -199,15 +199,16 @@ impl JsonSchema {
     fn evaluate(&self, input: &InputValue, service: &JsonSchemaService) -> Result<bool, &'static str> {
         let config = service.config();
         let limits = self.limits.unwrap_or_else(|| config.security_limits());
-        let value = match input {
-            InputValue::String(raw) if self.parse_json_string => {
-                if raw.len() > config.max_json_string_bytes {
-                    return Err("json_string_limit");
-                }
-                laravel_rust_json_schema_core::parse_json_bounded(raw, limits.max_depth)
-                    .map_err(schema_category)?
+        let value = if self.parse_json_string
+            && let Some(raw) = input.as_str()
+        {
+            if raw.len() > config.max_json_string_bytes {
+                return Err("json_string_limit");
             }
-            _ => input_to_json(input, limits.max_depth)?,
+            laravel_rust_json_schema_core::parse_json_bounded(raw, limits.max_depth)
+                .map_err(schema_category)?
+        } else {
+            input_to_json(input, limits.max_depth)?
         };
 
         let mut mode = self.mode.unwrap_or_else(|| config.check_mode());
@@ -235,24 +236,30 @@ fn input_to_json(input: &InputValue, remaining_depth: usize) -> Result<Value, &'
         let depth = remaining_depth.checked_sub(1).ok_or("limit_exceeded")?;
         input_to_json(input, depth)
     };
-    match input {
-        InputValue::Null => Ok(Value::Null),
-        InputValue::Bool(value) => Ok(Value::Bool(*value)),
-        InputValue::Number(number) => serde_json::from_str(number.as_str())
+    if input.is_null() {
+        Ok(Value::Null)
+    } else if let Some(value) = input.as_bool() {
+        Ok(Value::Bool(value))
+    } else if let Some(number) = input.as_number() {
+        serde_json::from_str(number.as_str())
             .map(Value::Number)
-            .map_err(|_| "invalid_number"),
-        InputValue::String(value) => Ok(Value::String(value.clone())),
-        InputValue::Array(items) => items
+            .map_err(|_| "invalid_number")
+    } else if let Some(value) = input.as_str() {
+        Ok(Value::String(value.to_owned()))
+    } else if let Some(items) = input.as_array() {
+        items
             .iter()
             .map(child)
             .collect::<Result<_, _>>()
-            .map(Value::Array),
-        InputValue::Object(entries) => entries
+            .map(Value::Array)
+    } else if let Some(entries) = input.as_object() {
+        entries
             .iter()
             .map(|(key, value)| child(value).map(|value| (key.clone(), value)))
             .collect::<Result<_, _>>()
-            .map(Value::Object),
-        InputValue::File(_) => Err("uploaded_file"),
+            .map(Value::Object)
+    } else {
+        Err("uploaded_file")
     }
 }
 
