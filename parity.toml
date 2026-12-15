@@ -28,7 +28,7 @@ count = 129
 source = "self"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-15
 
 # ---------------------------------------------------------------------------
@@ -38,56 +38,98 @@ verified = 2026-12-15
 [[ability]]
 id = "validator.validate"
 upstream = "Validator::validate(&$value, $schema = null, ?int $checkMode = null)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-normal-valid-basic",
+]
 
 [[ability]]
 id = "validator.is_valid"
 upstream = "Validator::isValid()"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#type-string-valid",
+  "conformance/fixtures/core-keywords.json#type-string-invalid",
+]
 
 [[ability]]
 id = "validator.get_errors"
 upstream = "Validator::getErrors(int $errorContext = Validator::ERROR_ALL)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#validator-error-pointers-nested",
+]
 
 [[ability]]
 id = "validator.num_errors"
 upstream = "Validator::numErrors(int $errorContext = Validator::ERROR_ALL)"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#validator-error-pointers-nested",
+]
 
 [[ability]]
 id = "validator.get_error_mask"
 upstream = "Validator::getErrorMask()"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-validate-schema-invalid-draft4",
+]
 
 [[ability]]
 id = "validator.reset"
 upstream = "Validator::reset()"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#validator-reset-clears-previous-errors",
+]
 
 [[ability]]
 id = "validator.check"
 upstream = "Validator::check($value, $schema)"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#validator-method-check-alias",
+]
 
 [[ability]]
 id = "validator.coerce"
 upstream = "Validator::coerce(&$value, $schema)"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#validator-method-coerce-alias",
+]
 
 [[ability]]
 id = "validator.boolean_schema"
 upstream = "Boolean schemas true and false"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#boolean-schema-true-valid",
+  "conformance/fixtures/core-keywords.json#boolean-schema-false-invalid",
+]
 
 [[ability]]
 id = "validator.inline_schema"
 upstream = "Inline $schema property on data when schema argument is omitted"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#validator-inline-schema",
+]
 
 # ---------------------------------------------------------------------------
 # Check modes
@@ -96,56 +138,103 @@ status = "planned"
 [[ability]]
 id = "mode.normal"
 upstream = "Constraint::CHECK_MODE_NORMAL"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-normal-valid-basic",
+]
 
 [[ability]]
 id = "mode.type_cast"
 upstream = "Constraint::CHECK_MODE_TYPE_CAST"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-type-cast-empty-array-as-object",
+]
 
 [[ability]]
 id = "mode.coerce_types"
 upstream = "Constraint::CHECK_MODE_COERCE_TYPES"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-coerce-types-primitives",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-coerce-types-single-element-array",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-coerce-types-uncoercible-invalid",
+]
 
 [[ability]]
 id = "mode.early_coerce"
 upstream = "Constraint::CHECK_MODE_EARLY_COERCE"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-coerce-preserves-exact-match-without-early-coerce",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-early-coerce-picks-first-coercible-type",
+]
 
 [[ability]]
 id = "mode.apply_defaults"
 upstream = "Constraint::CHECK_MODE_APPLY_DEFAULTS"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-apply-defaults-object-properties",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-apply-defaults-array-min-items",
+]
 
 [[ability]]
 id = "mode.only_required_defaults"
 upstream = "Constraint::CHECK_MODE_ONLY_REQUIRED_DEFAULTS"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-only-required-defaults",
+]
 
 [[ability]]
 id = "mode.exceptions"
 upstream = "Constraint::CHECK_MODE_EXCEPTIONS"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-exceptions-throws-on-first-error",
+]
 
 [[ability]]
 id = "mode.disable_format"
 upstream = "Constraint::CHECK_MODE_DISABLE_FORMAT"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-disable-format-skips-format-check",
+]
 
 [[ability]]
 id = "mode.validate_schema"
 upstream = "Constraint::CHECK_MODE_VALIDATE_SCHEMA"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-validate-schema-valid-draft4",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-validate-schema-invalid-draft4",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-validate-schema-invalid-draft7-strict",
+]
 
 [[ability]]
 id = "mode.strict"
 upstream = "Constraint::CHECK_MODE_STRICT"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-strict-default-dialect-draft6",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-strict-explicit-draft7-dialect",
+]
 
 # ---------------------------------------------------------------------------
 # Drafts and dialects
@@ -154,37 +243,62 @@ core = true
 [[ability]]
 id = "draft.draft3"
 upstream = "DraftIdentifiers::DRAFT_3 (draft-03)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/json_schema_test_suite.rs::draft3",
+  "conformance/fixtures/core-keywords.json#type-draft3-any-valid",
+  "conformance/fixtures/core-keywords.json#type-draft3-inline-schema-valid",
+]
 
 [[ability]]
 id = "draft.draft4"
 upstream = "DraftIdentifiers::DRAFT_4 (draft-04)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/json_schema_test_suite.rs::draft4",
+  "conformance/fixtures/core-keywords.json#number-bounds-draft4-valid",
+]
 
 [[ability]]
 id = "draft.draft6"
 upstream = "DraftIdentifiers::DRAFT_6 (draft-06)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/json_schema_test_suite.rs::draft6",
+  "conformance/fixtures/core-keywords.json#number-bounds-draft6-numeric-exclusive-invalid",
+]
 
 [[ability]]
 id = "draft.draft7"
 upstream = "DraftIdentifiers::DRAFT_7 (draft-07)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/json_schema_test_suite.rs::draft7",
+  "conformance/fixtures/refs-and-pointers.json#ref-siblings-ignored-in-draft7",
+]
 
 [[ability]]
 id = "draft.draft2019_09"
 upstream = "DraftIdentifiers::DRAFT_2019_09 (draft 2019-09)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/json_schema_test_suite.rs::draft2019_09",
+  "conformance/fixtures/refs-and-pointers.json#ref-siblings-evaluated-in-draft2019",
+]
 
 [[ability]]
 id = "draft.default_dialect"
 upstream = "Factory::setDefaultDialect() / Factory::getDefaultDialect()"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::modes_coercion_defaults",
+  "conformance/fixtures/modes-coercion-defaults.json#mode-strict-default-dialect-draft6",
+]
 
 # ---------------------------------------------------------------------------
 # Validation keywords
@@ -193,109 +307,214 @@ status = "planned"
 [[ability]]
 id = "keyword.type"
 upstream = "type (single, union array, Draft-03 any and inline schema)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#type-string-valid",
+  "conformance/fixtures/core-keywords.json#type-union-invalid",
+]
 
 [[ability]]
 id = "keyword.enum"
 upstream = "enum"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#enum-match-valid",
+  "conformance/fixtures/core-keywords.json#enum-mismatch-invalid",
+  "conformance/fixtures/core-keywords.json#enum-deep-object-valid",
+]
 
 [[ability]]
 id = "keyword.const"
 upstream = "const"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#const-match-valid",
+  "conformance/fixtures/core-keywords.json#const-mismatch-invalid",
+]
 
 [[ability]]
 id = "keyword.number_bounds"
 upstream = "minimum, maximum, exclusiveMinimum, exclusiveMaximum"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#number-bounds-draft4-exclusive-min-invalid",
+  "conformance/fixtures/core-keywords.json#number-bounds-draft6-numeric-exclusive-max-invalid",
+]
 
 [[ability]]
 id = "keyword.multiple_of"
 upstream = "multipleOf and Draft-03 divisibleBy"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "crates/laravel-rust-json-schema-core/tests/security.rs::numeric_equality_and_multiples_preserve_large_decimal_values",
+  "conformance/fixtures/core-keywords.json#multiple-of-valid",
+  "conformance/fixtures/core-keywords.json#divisible-by-draft3-invalid",
+]
 
 [[ability]]
 id = "keyword.string_length"
 upstream = "minLength, maxLength (Unicode scalar value count)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#string-length-multibyte-valid",
+  "conformance/fixtures/core-keywords.json#string-length-min-invalid",
+  "conformance/fixtures/core-keywords.json#string-length-max-invalid",
+]
 
 [[ability]]
 id = "keyword.pattern"
 upstream = "pattern (ECMA-262 regular expression matching)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "crates/laravel-rust-json-schema-core/tests/security.rs::regex_input_and_compiled_programs_are_bounded",
+  "conformance/fixtures/core-keywords.json#pattern-valid",
+  "conformance/fixtures/core-keywords.json#pattern-invalid",
+]
 
 [[ability]]
 id = "keyword.array_items"
 upstream = "items (schema and tuple) and additionalItems"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#array-items-schema-invalid",
+  "conformance/fixtures/core-keywords.json#array-tuple-additional-items-invalid",
+]
 
 [[ability]]
 id = "keyword.array_bounds"
 upstream = "minItems, maxItems, uniqueItems"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "crates/laravel-rust-json-schema-core/tests/security.rs::unique_items_hashes_large_arrays_and_canonicalizes_numbers_and_keys",
+  "conformance/fixtures/core-keywords.json#array-bounds-min-max-unique-invalid",
+  "conformance/fixtures/core-keywords.json#array-bounds-max-invalid",
+]
 
 [[ability]]
 id = "keyword.array_contains"
 upstream = "contains, minContains, maxContains"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#array-contains-draft6-valid",
+  "conformance/fixtures/core-keywords.json#array-contains-min-max-draft2019-invalid",
+]
 
 [[ability]]
 id = "keyword.object_properties"
 upstream = "properties, patternProperties, additionalProperties"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#object-properties-additional-invalid",
+  "conformance/fixtures/core-keywords.json#object-pattern-properties-valid",
+]
 
 [[ability]]
 id = "keyword.object_required"
 upstream = "required (Draft-04+ array and Draft-03 boolean)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#object-required-draft4-invalid",
+  "conformance/fixtures/core-keywords.json#object-required-draft3-bool-invalid",
+]
 
 [[ability]]
 id = "keyword.object_bounds"
 upstream = "minProperties, maxProperties, propertyNames"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#object-bounds-min-max-invalid",
+  "conformance/fixtures/core-keywords.json#object-property-names-draft6-invalid",
+]
 
 [[ability]]
 id = "keyword.dependencies"
 upstream = "dependencies, requires, dependentRequired, dependentSchemas"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#dependencies-property-array-invalid",
+  "conformance/fixtures/core-keywords.json#dependencies-schema-invalid",
+  "conformance/fixtures/core-keywords.json#dependencies-draft3-requires-invalid",
+  "conformance/fixtures/core-keywords.json#dependent-required-draft2019-invalid",
+  "conformance/fixtures/core-keywords.json#dependent-schemas-draft2019-invalid",
+]
 
 [[ability]]
 id = "keyword.combinators"
 upstream = "allOf, anyOf, oneOf, not"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#combinators-allof-invalid",
+  "conformance/fixtures/core-keywords.json#combinators-anyof-valid",
+  "conformance/fixtures/core-keywords.json#combinators-oneof-multiple-match-invalid",
+  "conformance/fixtures/core-keywords.json#combinators-not-invalid",
+]
 
 [[ability]]
 id = "keyword.conditional"
 upstream = "if, then, else"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#conditional-if-then-else-draft7-then-invalid",
+  "conformance/fixtures/core-keywords.json#conditional-if-then-else-draft7-else-valid",
+]
 
 [[ability]]
 id = "keyword.extends_disallow"
 upstream = "Draft-03 extends and disallow"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#draft3-extends-and-disallow-invalid",
+]
 
 [[ability]]
 id = "keyword.content"
 upstream = "contentEncoding and contentMediaType"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "conformance/fixtures/core-keywords.json#content-encoding-media-type-draft7-valid",
+  "conformance/fixtures/core-keywords.json#content-encoding-draft7-invalid",
+]
 
 [[ability]]
 id = "keyword.unevaluated"
 upstream = "unevaluatedProperties and unevaluatedItems"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::core_keywords",
+  "crates/laravel-rust-json-schema-core/tests/security.rs::annotations_only_propagate_from_successful_branches",
+  "conformance/fixtures/core-keywords.json#unevaluated-properties-draft2019-invalid",
+  "conformance/fixtures/core-keywords.json#unevaluated-items-draft2019-invalid",
+]
 
 # ---------------------------------------------------------------------------
 # References, pointers, and storage
@@ -304,42 +523,77 @@ status = "planned"
 [[ability]]
 id = "ref.json_pointer"
 upstream = "JsonPointer (RFC 6901 parse, unescape, append, property path)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::refs_and_pointers",
+  "conformance/fixtures/refs-and-pointers.json#pointer-parse-and-unescape",
+  "conformance/fixtures/refs-and-pointers.json#pointer-append-segments",
+]
 
 [[ability]]
 id = "ref.internal"
 upstream = "Internal $ref resolution (#, #/definitions/..., #/$defs/...)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::refs_and_pointers",
+  "conformance/fixtures/refs-and-pointers.json#ref-internal-definitions-valid",
+  "conformance/fixtures/refs-and-pointers.json#ref-self-recursive-tree-valid",
+]
 
 [[ability]]
 id = "ref.id_and_anchor"
 upstream = "id, $id, base URI scoping, plain-name anchors, $anchor"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::refs_and_pointers",
+  "conformance/fixtures/refs-and-pointers.json#ref-id-anchor-draft7-valid",
+  "conformance/fixtures/refs-and-pointers.json#ref-dollar-anchor-draft2019-valid",
+]
 
 [[ability]]
 id = "ref.schema_storage"
 upstream = "SchemaStorage::addSchema(), getSchema(), resolveRef(), PredefinedArray"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::refs_and_pointers",
+  "conformance/fixtures/refs-and-pointers.json#ref-predefined-storage-external-valid",
+  "conformance/fixtures/refs-and-pointers.json#ref-unresolvable-pointer-throws",
+]
 
 [[ability]]
 id = "ref.uri_resolver"
 upstream = "UriResolver::resolve(), parse(), generate(), isValid()"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::refs_and_pointers",
+  "conformance/fixtures/refs-and-pointers.json#uri-resolve-relative-path",
+  "conformance/fixtures/refs-and-pointers.json#uri-resolve-fragment-only",
+]
 
 [[ability]]
 id = "ref.cycle_detection"
 upstream = "Cyclic $ref detection (UnresolvableJsonPointerException)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::refs_and_pointers",
+  "crates/laravel-rust-json-schema-core/tests/security.rs::direct_and_indirect_reference_cycles_are_detected",
+  "conformance/fixtures/refs-and-pointers.json#ref-cycle-direct-throws",
+]
 
 [[ability]]
 id = "ref.remote_retrieval"
 upstream = "Automatic remote HTTP/HTTPS and file:// retrieval in UriRetriever (Curl, FileGetContents)"
-status = "planned"
+status = "diverged"
+reason = "Remote HTTP/HTTPS and file:// schema retrieval is disabled by default to prevent SSRF and local file disclosure; callers register external schemas in SchemaStorage or supply an explicit SchemaRetriever implementation."
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/security.rs::external_resources_are_offline_by_default",
+  "crates/laravel-rust-json-schema-core/tests/security.rs::explicit_retriever_gets_resource_uri_and_caches_document",
+]
 
 # ---------------------------------------------------------------------------
 # Format assertions
@@ -348,46 +602,91 @@ status = "planned"
 [[ability]]
 id = "format.date_time"
 upstream = "format: date, time, date-time, utc-millisec, duration"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::formats",
+  "conformance/fixtures/formats.json#format-date-valid",
+  "conformance/fixtures/formats.json#format-time-draft7-offset-valid",
+  "conformance/fixtures/formats.json#format-datetime-rfc3339-valid",
+  "conformance/fixtures/formats.json#format-duration-draft2019-valid",
+]
 
 [[ability]]
 id = "format.email_hostname"
 upstream = "format: email, idn-email, hostname, host-name, idn-hostname"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::formats",
+  "conformance/fixtures/formats.json#format-email-valid",
+  "conformance/fixtures/formats.json#format-idn-email-draft7-valid",
+  "conformance/fixtures/formats.json#format-hostname-valid",
+  "conformance/fixtures/formats.json#format-idn-hostname-draft7-valid",
+]
 
 [[ability]]
 id = "format.ip"
 upstream = "format: ipv4, ip-address, ipv6"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::formats",
+  "conformance/fixtures/formats.json#format-ipv4-valid",
+  "conformance/fixtures/formats.json#format-ipv6-valid",
+]
 
 [[ability]]
 id = "format.uri"
 upstream = "format: uri, uri-reference, uriref, iri, iri-reference, uri-template"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::formats",
+  "conformance/fixtures/formats.json#format-uri-valid",
+  "conformance/fixtures/formats.json#format-iri-draft7-valid",
+  "conformance/fixtures/formats.json#format-uri-template-draft7-valid",
+]
 
 [[ability]]
 id = "format.pointer"
 upstream = "format: json-pointer, relative-json-pointer"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::formats",
+  "conformance/fixtures/formats.json#format-json-pointer-draft7-valid",
+  "conformance/fixtures/formats.json#format-relative-json-pointer-draft7-valid",
+]
 
 [[ability]]
 id = "format.uuid_regex"
 upstream = "format: uuid, regex"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::formats",
+  "conformance/fixtures/formats.json#format-uuid-draft2019-valid",
+  "conformance/fixtures/formats.json#format-regex-valid",
+]
 
 [[ability]]
 id = "format.legacy_draft3"
 upstream = "format: color, style, phone"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::formats",
+  "conformance/fixtures/formats.json#format-legacy-color-valid",
+  "conformance/fixtures/formats.json#format-legacy-style-valid",
+  "conformance/fixtures/formats.json#format-legacy-phone-valid",
+]
 
 [[ability]]
 id = "format.unknown"
 upstream = "Unknown format names succeed without error"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-json-schema-core/tests/conformance.rs::formats",
+  "conformance/fixtures/formats.json#format-unknown-passes",
+]
 
 # ---------------------------------------------------------------------------
 # CLI
@@ -396,4 +695,5 @@ status = "planned"
 [[ability]]
 id = "cli.validate_json"
 upstream = "bin/validate-json CLI binary"
-status = "planned"
+status = "diverged"
+reason = "This package provides library crates and Laravel validation integration only; no standalone validate-json CLI binary is shipped."
