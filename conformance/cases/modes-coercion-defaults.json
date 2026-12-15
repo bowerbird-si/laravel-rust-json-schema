@@ -1,0 +1,243 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "id": "mode-normal-valid-basic",
+      "ability": "mode.normal",
+      "modes": ["normal"],
+      "data": { "count": 3 },
+      "schema": { "type": "object", "properties": { "count": { "type": "integer" } }, "required": ["count"] }
+    },
+    {
+      "id": "mode-type-cast-empty-array-as-object",
+      "ability": "mode.type_cast",
+      "modes": ["type_cast"],
+      "assoc_data": true,
+      "data": [],
+      "schema": { "type": "object" }
+    },
+    {
+      "id": "mode-coerce-types-primitives",
+      "ability": "mode.coerce_types",
+      "modes": ["coerce_types"],
+      "data": {
+        "flag": "true",
+        "count": "42",
+        "ratio": "3.5",
+        "label": 100,
+        "tags": "solo",
+        "nothing": ""
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "flag": { "type": "boolean" },
+          "count": { "type": "integer" },
+          "ratio": { "type": "number" },
+          "label": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "nothing": { "type": "null" }
+        }
+      }
+    },
+    {
+      "id": "mode-coerce-types-single-element-array",
+      "ability": "mode.coerce_types",
+      "modes": ["coerce_types"],
+      "data": { "n": ["7"] },
+      "schema": {
+        "type": "object",
+        "properties": { "n": { "type": "integer" } }
+      }
+    },
+    {
+      "id": "mode-coerce-types-uncoercible-invalid",
+      "ability": "mode.coerce_types",
+      "modes": ["coerce_types"],
+      "data": { "count": "not-a-number" },
+      "schema": {
+        "type": "object",
+        "properties": { "count": { "type": "integer" } }
+      }
+    },
+    {
+      "id": "mode-coerce-preserves-exact-match-without-early-coerce",
+      "ability": "mode.early_coerce",
+      "modes": ["coerce_types"],
+      "data": { "val": "42" },
+      "schema": {
+        "type": "object",
+        "properties": { "val": { "type": ["integer", "string"] } }
+      }
+    },
+    {
+      "id": "mode-early-coerce-picks-first-coercible-type",
+      "ability": "mode.early_coerce",
+      "modes": ["coerce_types", "early_coerce"],
+      "data": { "val": "42" },
+      "schema": {
+        "type": "object",
+        "properties": { "val": { "type": ["integer", "string"] } }
+      }
+    },
+    {
+      "id": "mode-apply-defaults-object-properties",
+      "ability": "mode.apply_defaults",
+      "modes": ["apply_defaults"],
+      "data": { "name": "demo" },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "enabled": { "type": "boolean", "default": true },
+          "retries": { "type": "integer", "default": 3 }
+        }
+      }
+    },
+    {
+      "id": "mode-apply-defaults-array-min-items",
+      "ability": "mode.apply_defaults",
+      "modes": ["apply_defaults"],
+      "data": [],
+      "schema": {
+        "type": "array",
+        "minItems": 2,
+        "items": { "type": "string", "default": "fallback" }
+      }
+    },
+    {
+      "id": "mode-only-required-defaults",
+      "ability": "mode.only_required_defaults",
+      "modes": ["apply_defaults", "only_required_defaults"],
+      "data": {},
+      "schema": {
+        "type": "object",
+        "required": ["req_field"],
+        "properties": {
+          "req_field": { "type": "string", "default": "must-set" },
+          "opt_field": { "type": "string", "default": "skip-me" }
+        }
+      }
+    },
+    {
+      "id": "mode-exceptions-throws-on-first-error",
+      "ability": "mode.exceptions",
+      "modes": ["exceptions"],
+      "expect_exception": true,
+      "data": 123,
+      "schema": { "type": "string" }
+    },
+    {
+      "id": "mode-disable-format-skips-format-check",
+      "ability": "mode.disable_format",
+      "modes": ["disable_format"],
+      "data": "not-an-email",
+      "schema": { "type": "string", "format": "email" }
+    },
+    {
+      "id": "mode-validate-schema-valid-draft4",
+      "ability": "mode.validate_schema",
+      "modes": ["validate_schema"],
+      "data": "hello",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-04/schema#",
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    {
+      "id": "mode-validate-schema-invalid-draft4",
+      "ability": "mode.validate_schema",
+      "modes": ["validate_schema"],
+      "data": "hello",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-04/schema#",
+        "type": "string",
+        "minLength": -5
+      }
+    },
+    {
+      "id": "mode-validate-schema-invalid-draft7-strict",
+      "ability": "mode.validate_schema",
+      "modes": ["strict", "validate_schema"],
+      "default_dialect": "draft7",
+      "data": "hello",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "string",
+        "maxLength": "not-an-int"
+      }
+    },
+    {
+      "id": "mode-strict-default-dialect-draft6",
+      "ability": "draft.default_dialect",
+      "modes": ["strict"],
+      "data": 10,
+      "schema": { "type": "integer", "exclusiveMaximum": 10 }
+    },
+    {
+      "id": "mode-strict-explicit-draft7-dialect",
+      "ability": "draft.draft7",
+      "modes": ["strict"],
+      "default_dialect": "draft6",
+      "data": { "x": 1 },
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "if": { "properties": { "x": { "const": 1 } } },
+        "then": { "required": ["y"] }
+      }
+    },
+    {
+      "id": "validator-method-check-alias",
+      "ability": "validator.check",
+      "method": "check",
+      "data": 42,
+      "schema": { "type": "string" }
+    },
+    {
+      "id": "validator-method-coerce-alias",
+      "ability": "validator.coerce",
+      "method": "coerce",
+      "data": { "age": "21" },
+      "schema": { "type": "object", "properties": { "age": { "type": "integer" } } }
+    },
+    {
+      "id": "validator-reset-clears-previous-errors",
+      "ability": "validator.reset",
+      "method": "validate_twice_reset",
+      "data": 42,
+      "second_data": "ok",
+      "schema": { "type": "string" }
+    },
+    {
+      "id": "validator-inline-schema",
+      "ability": "validator.inline_schema",
+      "omit_schema": true,
+      "data": {
+        "$schema": {
+          "type": "object",
+          "properties": { "id": { "type": "integer" } },
+          "required": ["id"]
+        },
+        "id": "wrong"
+      }
+    },
+    {
+      "id": "validator-error-pointers-nested",
+      "ability": "validator.get_errors",
+      "data": { "items": [{ "price": "free" }] },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": { "price": { "type": "number" } }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

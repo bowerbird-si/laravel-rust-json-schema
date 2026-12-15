@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "id": "pointer-parse-and-unescape",
+      "ability": "ref.json_pointer",
+      "kind": "json_pointer",
+      "input": "http://example.test/schema.json#/a~1b/c~0d/e%25f"
+    },
+    {
+      "id": "pointer-append-segments",
+      "ability": "ref.json_pointer",
+      "kind": "json_pointer",
+      "input": "#/definitions",
+      "append": ["user/name", "0"]
+    },
+    {
+      "id": "uri-resolve-relative-path",
+      "ability": "ref.uri_resolver",
+      "kind": "uri_resolve",
+      "uri": "../common/types.json#/definitions/id",
+      "base": "https://example.test/v1/orders/order.json"
+    },
+    {
+      "id": "uri-resolve-fragment-only",
+      "ability": "ref.uri_resolver",
+      "kind": "uri_resolve",
+      "uri": "#/definitions/node",
+      "base": "https://example.test/schema.json"
+    },
+    {
+      "id": "ref-internal-definitions-valid",
+      "ability": "ref.internal",
+      "data": { "count": 5 },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "count": { "$ref": "#/definitions/positiveInt" }
+        },
+        "definitions": {
+          "positiveInt": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    {
+      "id": "ref-internal-definitions-invalid",
+      "ability": "ref.internal",
+      "data": { "count": 0 },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "count": { "$ref": "#/definitions/positiveInt" }
+        },
+        "definitions": {
+          "positiveInt": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    {
+      "id": "ref-self-recursive-tree-valid",
+      "ability": "ref.internal",
+      "data": { "value": 1, "child": { "value": 2 } },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": { "type": "integer" },
+          "child": { "$ref": "#" }
+        },
+        "required": ["value"]
+      }
+    },
+    {
+      "id": "ref-id-anchor-draft7-valid",
+      "ability": "ref.id_and_anchor",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "hello",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "$id": "https://example.test/root.json",
+        "definitions": {
+          "nonEmpty": {
+            "$id": "#non_empty",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "$ref": "#non_empty"
+      }
+    },
+    {
+      "id": "ref-dollar-anchor-draft2019-valid",
+      "ability": "ref.id_and_anchor",
+      "modes": ["strict"],
+      "default_dialect": "draft2019-09",
+      "data": 42,
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2019-09/schema",
+        "$id": "https://example.test/root2019.json",
+        "$defs": {
+          "num": {
+            "$anchor": "my_num",
+            "type": "integer"
+          }
+        },
+        "$ref": "#my_num",
+        "minimum": 10
+      }
+    },
+    {
+      "id": "ref-siblings-ignored-in-draft7",
+      "ability": "draft.draft7",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": 1,
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "definitions": { "int": { "type": "integer" } },
+        "$ref": "#/definitions/int",
+        "minimum": 100
+      }
+    },
+    {
+      "id": "ref-siblings-evaluated-in-draft2019",
+      "ability": "draft.draft2019_09",
+      "modes": ["strict"],
+      "default_dialect": "draft2019-09",
+      "data": 1,
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2019-09/schema",
+        "$defs": { "int": { "type": "integer" } },
+        "$ref": "#/$defs/int",
+        "minimum": 100
+      }
+    },
+    {
+      "id": "ref-predefined-storage-external-valid",
+      "ability": "ref.schema_storage",
+      "predefined_schemas": {
+        "https://example.test/common/email.json": {
+          "type": "string",
+          "format": "email"
+        }
+      },
+      "data": { "contact": "dev@example.test" },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "contact": { "$ref": "https://example.test/common/email.json" }
+        }
+      }
+    },
+    {
+      "id": "ref-cycle-direct-throws",
+      "ability": "ref.cycle_detection",
+      "expect_exception": true,
+      "data": "anything",
+      "schema": {
+        "definitions": {
+          "a": { "$ref": "#/definitions/b" },
+          "b": { "$ref": "#/definitions/a" }
+        },
+        "$ref": "#/definitions/a"
+      }
+    },
+    {
+      "id": "ref-unresolvable-pointer-throws",
+      "ability": "ref.schema_storage",
+      "expect_exception": true,
+      "data": "anything",
+      "schema": {
+        "$ref": "#/definitions/doesNotExist"
+      }
+    }
+  ]
+}

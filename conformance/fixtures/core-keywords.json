@@ -1,0 +1,957 @@
+{
+    "schema": 1,
+    "cases": [
+        {
+            "id": "type-string-valid",
+            "ability": "keyword.type",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": "hello",
+            "exception": null
+        },
+        {
+            "id": "type-string-invalid",
+            "ability": "keyword.type",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Integer value found, but a string is required",
+                    "constraint": "type",
+                    "context": 1
+                }
+            ],
+            "mutated_data": 42,
+            "exception": null
+        },
+        {
+            "id": "type-union-valid",
+            "ability": "keyword.type",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": null,
+            "exception": null
+        },
+        {
+            "id": "type-union-invalid",
+            "ability": "keyword.type",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Boolean value found, but a string or an integer is required",
+                    "constraint": "type",
+                    "context": 1
+                }
+            ],
+            "mutated_data": true,
+            "exception": null
+        },
+        {
+            "id": "type-draft3-any-valid",
+            "ability": "draft.draft3",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": [
+                1,
+                "two",
+                null
+            ],
+            "exception": null
+        },
+        {
+            "id": "type-draft3-inline-schema-valid",
+            "ability": "draft.draft3",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "name": "widget"
+            },
+            "exception": null
+        },
+        {
+            "id": "enum-match-valid",
+            "ability": "keyword.enum",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": "active",
+            "exception": null
+        },
+        {
+            "id": "enum-mismatch-invalid",
+            "ability": "keyword.enum",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Does not have a value in the enumeration [\"pending\",\"active\",\"archived\"]",
+                    "constraint": "enum",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "deleted",
+            "exception": null
+        },
+        {
+            "id": "enum-deep-object-valid",
+            "ability": "keyword.enum",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "b": 2,
+                "a": 1
+            },
+            "exception": null
+        },
+        {
+            "id": "const-match-valid",
+            "ability": "keyword.const",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "version": 2
+            },
+            "exception": null
+        },
+        {
+            "id": "const-mismatch-invalid",
+            "ability": "keyword.const",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Does not have a value equal to {\"version\":2}",
+                    "constraint": "const",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "version": 3
+            },
+            "exception": null
+        },
+        {
+            "id": "number-bounds-draft4-valid",
+            "ability": "keyword.number_bounds",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": 5,
+            "exception": null
+        },
+        {
+            "id": "number-bounds-draft4-exclusive-min-invalid",
+            "ability": "keyword.number_bounds",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Must have a minimum value greater than 1",
+                    "constraint": "exclusiveMinimum",
+                    "context": 1
+                }
+            ],
+            "mutated_data": 1,
+            "exception": null
+        },
+        {
+            "id": "number-bounds-draft4-exclusive-max-invalid",
+            "ability": "keyword.number_bounds",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Must have a maximum value less than 10",
+                    "constraint": "exclusiveMaximum",
+                    "context": 1
+                }
+            ],
+            "mutated_data": 10,
+            "exception": null
+        },
+        {
+            "id": "number-bounds-draft6-numeric-exclusive-invalid",
+            "ability": "keyword.number_bounds",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Must have a minimum value greater than 5",
+                    "constraint": "exclusiveMinimum",
+                    "context": 1
+                }
+            ],
+            "mutated_data": 5,
+            "exception": null
+        },
+        {
+            "id": "number-bounds-draft6-numeric-exclusive-max-invalid",
+            "ability": "keyword.number_bounds",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Must have a maximum value less than 10",
+                    "constraint": "exclusiveMaximum",
+                    "context": 1
+                }
+            ],
+            "mutated_data": 10,
+            "exception": null
+        },
+        {
+            "id": "multiple-of-valid",
+            "ability": "keyword.multiple_of",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": 4.5,
+            "exception": null
+        },
+        {
+            "id": "multiple-of-invalid",
+            "ability": "keyword.multiple_of",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Must be a multiple of 2",
+                    "constraint": "multipleOf",
+                    "context": 1
+                }
+            ],
+            "mutated_data": 5,
+            "exception": null
+        },
+        {
+            "id": "divisible-by-draft3-invalid",
+            "ability": "keyword.multiple_of",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Is not divisible by 3",
+                    "constraint": "divisibleBy",
+                    "context": 1
+                }
+            ],
+            "mutated_data": 7,
+            "exception": null
+        },
+        {
+            "id": "string-length-multibyte-valid",
+            "ability": "keyword.string_length",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": "héllo",
+            "exception": null
+        },
+        {
+            "id": "string-length-min-invalid",
+            "ability": "keyword.string_length",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Must be at least 3 characters long",
+                    "constraint": "minLength",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "hi",
+            "exception": null
+        },
+        {
+            "id": "string-length-max-invalid",
+            "ability": "keyword.string_length",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Must be at most 4 characters long",
+                    "constraint": "maxLength",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "abcdef",
+            "exception": null
+        },
+        {
+            "id": "pattern-valid",
+            "ability": "keyword.pattern",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": "order-2026",
+            "exception": null
+        },
+        {
+            "id": "pattern-invalid",
+            "ability": "keyword.pattern",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Does not match the regex pattern ^order-[0-9]{4}$",
+                    "constraint": "pattern",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "order-abcd",
+            "exception": null
+        },
+        {
+            "id": "array-items-schema-invalid",
+            "ability": "keyword.array_items",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "[1]",
+                    "pointer": "/1",
+                    "message": "String value found, but an integer is required",
+                    "constraint": "type",
+                    "context": 1
+                }
+            ],
+            "mutated_data": [
+                1,
+                "bad",
+                3
+            ],
+            "exception": null
+        },
+        {
+            "id": "array-tuple-additional-items-invalid",
+            "ability": "keyword.array_items",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "The item null[2] is not defined and the definition does not allow additional items",
+                    "constraint": "additionalItems",
+                    "context": 1
+                }
+            ],
+            "mutated_data": [
+                "ok",
+                1,
+                true
+            ],
+            "exception": null
+        },
+        {
+            "id": "array-bounds-min-max-unique-invalid",
+            "ability": "keyword.array_bounds",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 2,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "There must be a minimum of 3 items in the array, 2 found",
+                    "constraint": "minItems",
+                    "context": 1
+                },
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "There are no duplicates allowed in the array",
+                    "constraint": "uniqueItems",
+                    "context": 1
+                }
+            ],
+            "mutated_data": [
+                1,
+                1
+            ],
+            "exception": null
+        },
+        {
+            "id": "array-bounds-max-invalid",
+            "ability": "keyword.array_bounds",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "There must be a maximum of 2 items in the array, 3 found",
+                    "constraint": "maxItems",
+                    "context": 1
+                }
+            ],
+            "mutated_data": [
+                1,
+                2,
+                3
+            ],
+            "exception": null
+        },
+        {
+            "id": "array-contains-draft6-valid",
+            "ability": "keyword.array_contains",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": [
+                "a",
+                5,
+                "b"
+            ],
+            "exception": null
+        },
+        {
+            "id": "array-contains-draft6-invalid",
+            "ability": "keyword.array_contains",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Does not have a value valid to contains schema",
+                    "constraint": "contains",
+                    "context": 1
+                }
+            ],
+            "mutated_data": [
+                "a",
+                "b"
+            ],
+            "exception": null
+        },
+        {
+            "id": "array-contains-min-max-draft2019-invalid",
+            "ability": "keyword.array_contains",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "There must be a maximum of 2 valid items in the array, 3 found",
+                    "constraint": "maxContains",
+                    "context": 1
+                }
+            ],
+            "mutated_data": [
+                1,
+                2,
+                3
+            ],
+            "exception": null
+        },
+        {
+            "id": "object-properties-additional-invalid",
+            "ability": "keyword.object_properties",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "The property extra is not defined and the definition does not allow additional properties",
+                    "constraint": "additionalProp",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "id": 1,
+                "extra": true
+            },
+            "exception": null
+        },
+        {
+            "id": "object-pattern-properties-valid",
+            "ability": "keyword.object_properties",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "x_one": 1,
+                "x_two": 2
+            },
+            "exception": null
+        },
+        {
+            "id": "object-required-draft4-invalid",
+            "ability": "keyword.object_required",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "email",
+                    "pointer": "/email",
+                    "message": "The property email is required",
+                    "constraint": "required",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "name": "alpha"
+            },
+            "exception": null
+        },
+        {
+            "id": "object-required-draft3-bool-invalid",
+            "ability": "keyword.object_required",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "title",
+                    "pointer": "/title",
+                    "message": "The property title is required",
+                    "constraint": "required",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {},
+            "exception": null
+        },
+        {
+            "id": "object-bounds-min-max-invalid",
+            "ability": "keyword.object_bounds",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Must contain a minimum of 2 properties",
+                    "constraint": "minProperties",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "a": 1
+            },
+            "exception": null
+        },
+        {
+            "id": "object-property-names-draft6-invalid",
+            "ability": "keyword.object_bounds",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Property name {\"maxLength\":4} is invalid",
+                    "constraint": "propertyNames",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "ok": 1,
+                "too_long_name": 2
+            },
+            "exception": null
+        },
+        {
+            "id": "dependencies-property-array-invalid",
+            "ability": "keyword.dependencies",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Credit_card depends on [\"billing_address\"], which is missing",
+                    "constraint": "dependencies",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "credit_card": "4000-0000"
+            },
+            "exception": null
+        },
+        {
+            "id": "dependencies-schema-invalid",
+            "ability": "keyword.dependencies",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "b",
+                    "pointer": "/b",
+                    "message": "String value found, but an integer is required",
+                    "constraint": "type",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "a": 1,
+                "b": "not-an-int"
+            },
+            "exception": null
+        },
+        {
+            "id": "dependencies-draft3-requires-invalid",
+            "ability": "keyword.dependencies",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "The presence of the property a requires that b also be present",
+                    "constraint": "requires",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "a": 1
+            },
+            "exception": null
+        },
+        {
+            "id": "dependent-required-draft2019-invalid",
+            "ability": "keyword.dependencies",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Foo depends on bar, which is missing",
+                    "constraint": "dependencies",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "foo": 1
+            },
+            "exception": null
+        },
+        {
+            "id": "dependent-schemas-draft2019-invalid",
+            "ability": "keyword.dependencies",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "bar",
+                    "pointer": "/bar",
+                    "message": "String value found, but integer is required",
+                    "constraint": "type",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "foo": 1,
+                "bar": "bad"
+            },
+            "exception": null
+        },
+        {
+            "id": "combinators-allof-invalid",
+            "ability": "keyword.combinators",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 2,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Must have a minimum value greater than or equal to 10",
+                    "constraint": "minimum",
+                    "context": 1
+                },
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Failed to match all schemas",
+                    "constraint": "allOf",
+                    "context": 1
+                }
+            ],
+            "mutated_data": 5,
+            "exception": null
+        },
+        {
+            "id": "combinators-anyof-valid",
+            "ability": "keyword.combinators",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": "hi",
+            "exception": null
+        },
+        {
+            "id": "combinators-oneof-multiple-match-invalid",
+            "ability": "keyword.combinators",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Failed to match exactly one schema",
+                    "constraint": "oneOf",
+                    "context": 1
+                }
+            ],
+            "mutated_data": 15,
+            "exception": null
+        },
+        {
+            "id": "combinators-not-invalid",
+            "ability": "keyword.combinators",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Matched a schema which it should not",
+                    "constraint": "not",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "secret",
+            "exception": null
+        },
+        {
+            "id": "conditional-if-then-else-draft7-then-invalid",
+            "ability": "keyword.conditional",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "vat",
+                    "pointer": "/vat",
+                    "message": "Must be at least 4 characters long",
+                    "constraint": "minLength",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "kind": "eu",
+                "vat": "12"
+            },
+            "exception": null
+        },
+        {
+            "id": "conditional-if-then-else-draft7-else-valid",
+            "ability": "keyword.conditional",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "kind": "us",
+                "vat": "NA"
+            },
+            "exception": null
+        },
+        {
+            "id": "draft3-extends-and-disallow-invalid",
+            "ability": "keyword.extends_disallow",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Disallowed value was matched",
+                    "constraint": "disallow",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "forbidden",
+            "exception": null
+        },
+        {
+            "id": "content-encoding-media-type-draft7-valid",
+            "ability": "keyword.content",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": "eyJhIjoxfQ==",
+            "exception": null
+        },
+        {
+            "id": "content-encoding-draft7-invalid",
+            "ability": "keyword.content",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Value is not valid with content encoding",
+                    "constraint": "contentEncoding",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "not valid base64!!!",
+            "exception": null
+        },
+        {
+            "id": "unevaluated-properties-draft2019-invalid",
+            "ability": "keyword.unevaluated",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "c",
+                    "pointer": "/c",
+                    "message": "The property c is not evaluated and the definition does not allow unevaluated properties",
+                    "constraint": "unevaluatedProperties",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "a": 1,
+                "b": 2,
+                "c": 3
+            },
+            "exception": null
+        },
+        {
+            "id": "unevaluated-items-draft2019-invalid",
+            "ability": "keyword.unevaluated",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "[2]",
+                    "pointer": "/2",
+                    "message": "The item at index 2 is not evaluated and the definition does not allow unevaluated items",
+                    "constraint": "unevaluatedItems",
+                    "context": 1
+                }
+            ],
+            "mutated_data": [
+                1,
+                "x",
+                true
+            ],
+            "exception": null
+        },
+        {
+            "id": "boolean-schema-true-valid",
+            "ability": "validator.boolean_schema",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "anything": [
+                    1,
+                    2,
+                    3
+                ]
+            },
+            "exception": null
+        },
+        {
+            "id": "boolean-schema-false-invalid",
+            "ability": "validator.boolean_schema",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Boolean schema false",
+                    "constraint": "false",
+                    "context": 1
+                }
+            ],
+            "mutated_data": "anything",
+            "exception": null
+        }
+    ]
+}

@@ -1,13 +1,17 @@
 {
     "name": "bowerbird-si/laravel-rust-json-schema-conformance",
-    "description": "The PHP oracle for laravel-rust-json-schema's conformance fixtures.",
+    "description": "The PHP oracle for laravel-rust-json-schema conformance fixtures.",
     "type": "project",
     "license": "MIT",
     "require": {
         "php": "^8.4",
+        "ext-filter": "*",
+        "ext-intl": "*",
+        "ext-json": "*",
         "justinrainbow/json-schema": "6.16.0"
     },
     "config": {
-        "sort-packages": true
+        "sort-packages": true,
+        "allow-plugins": {}
     }
 }

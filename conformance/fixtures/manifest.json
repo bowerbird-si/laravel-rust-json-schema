@@ -1,0 +1,21 @@
+{
+    "format_version": 1,
+    "generator": "conformance/php/generate.php",
+    "php": "8.5.12",
+    "extensions": {
+        "filter": "8.5.12",
+        "intl": "8.5.12",
+        "json": "8.5.12"
+    },
+    "packages": {
+        "justinrainbow/json-schema": "6.16.0",
+        "marc-mabe/php-enum": "v4.7.2"
+    },
+    "files": [
+        "core-keywords.json",
+        "formats.json",
+        "modes-coercion-defaults.json",
+        "refs-and-pointers.json"
+    ],
+    "case_count": 129
+}

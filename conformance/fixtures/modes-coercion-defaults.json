@@ -1,0 +1,361 @@
+{
+    "schema": 1,
+    "cases": [
+        {
+            "id": "mode-normal-valid-basic",
+            "ability": "mode.normal",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "count": 3
+            },
+            "exception": null
+        },
+        {
+            "id": "mode-type-cast-empty-array-as-object",
+            "ability": "mode.type_cast",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": [],
+            "exception": null
+        },
+        {
+            "id": "mode-coerce-types-primitives",
+            "ability": "mode.coerce_types",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "flag": true,
+                "count": 42,
+                "ratio": 3.5,
+                "label": "100",
+                "tags": [
+                    "solo"
+                ],
+                "nothing": null
+            },
+            "exception": null
+        },
+        {
+            "id": "mode-coerce-types-single-element-array",
+            "ability": "mode.coerce_types",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "n": 7
+            },
+            "exception": null
+        },
+        {
+            "id": "mode-coerce-types-uncoercible-invalid",
+            "ability": "mode.coerce_types",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "count",
+                    "pointer": "/count",
+                    "message": "String value found, but an integer is required",
+                    "constraint": "type",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "count": "not-a-number"
+            },
+            "exception": null
+        },
+        {
+            "id": "mode-coerce-preserves-exact-match-without-early-coerce",
+            "ability": "mode.early_coerce",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "val": "42"
+            },
+            "exception": null
+        },
+        {
+            "id": "mode-early-coerce-picks-first-coercible-type",
+            "ability": "mode.early_coerce",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "val": 42
+            },
+            "exception": null
+        },
+        {
+            "id": "mode-apply-defaults-object-properties",
+            "ability": "mode.apply_defaults",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "name": "demo",
+                "enabled": true,
+                "retries": 3
+            },
+            "exception": null
+        },
+        {
+            "id": "mode-apply-defaults-array-min-items",
+            "ability": "mode.apply_defaults",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": [
+                "fallback",
+                "fallback"
+            ],
+            "exception": null
+        },
+        {
+            "id": "mode-only-required-defaults",
+            "ability": "mode.only_required_defaults",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "req_field": "must-set"
+            },
+            "exception": null
+        },
+        {
+            "id": "mode-exceptions-throws-on-first-error",
+            "ability": "mode.exceptions",
+            "valid": false,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": 123,
+            "exception": "ValidationException"
+        },
+        {
+            "id": "mode-disable-format-skips-format-check",
+            "ability": "mode.disable_format",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": "not-an-email",
+            "exception": null
+        },
+        {
+            "id": "mode-validate-schema-valid-draft4",
+            "ability": "mode.validate_schema",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": "hello",
+            "exception": null
+        },
+        {
+            "id": "mode-validate-schema-invalid-draft4",
+            "ability": "mode.validate_schema",
+            "valid": false,
+            "error_mask": 2,
+            "num_errors": 3,
+            "errors": [
+                {
+                    "property": "minLength",
+                    "pointer": "/minLength",
+                    "message": "Must have a minimum value greater than or equal to 0",
+                    "constraint": "minimum",
+                    "context": 2
+                },
+                {
+                    "property": "minLength",
+                    "pointer": "/minLength",
+                    "message": "Failed to match all schemas",
+                    "constraint": "allOf",
+                    "context": 2
+                },
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Schema is not valid",
+                    "constraint": "invalidSchema",
+                    "context": 2
+                }
+            ],
+            "mutated_data": "hello",
+            "exception": null
+        },
+        {
+            "id": "mode-validate-schema-invalid-draft7-strict",
+            "ability": "mode.validate_schema",
+            "valid": false,
+            "error_mask": 2,
+            "num_errors": 2,
+            "errors": [
+                {
+                    "property": "maxLength",
+                    "pointer": "/maxLength",
+                    "message": "String value found, but integer is required",
+                    "constraint": "type",
+                    "context": 2
+                },
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Schema is not valid",
+                    "constraint": "invalidSchema",
+                    "context": 2
+                }
+            ],
+            "mutated_data": "hello",
+            "exception": null
+        },
+        {
+            "id": "mode-strict-default-dialect-draft6",
+            "ability": "draft.default_dialect",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Must have a maximum value less than 10",
+                    "constraint": "exclusiveMaximum",
+                    "context": 1
+                }
+            ],
+            "mutated_data": 10,
+            "exception": null
+        },
+        {
+            "id": "mode-strict-explicit-draft7-dialect",
+            "ability": "draft.draft7",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "y",
+                    "pointer": "/y",
+                    "message": "The property y is required",
+                    "constraint": "required",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "x": 1
+            },
+            "exception": null
+        },
+        {
+            "id": "validator-method-check-alias",
+            "ability": "validator.check",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Integer value found, but a string is required",
+                    "constraint": "type",
+                    "context": 1
+                }
+            ],
+            "mutated_data": 42,
+            "exception": null
+        },
+        {
+            "id": "validator-method-coerce-alias",
+            "ability": "validator.coerce",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "age": 21
+            },
+            "exception": null
+        },
+        {
+            "id": "validator-reset-clears-previous-errors",
+            "ability": "validator.reset",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": "ok",
+            "exception": null
+        },
+        {
+            "id": "validator-inline-schema",
+            "ability": "validator.inline_schema",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "id",
+                    "pointer": "/id",
+                    "message": "String value found, but an integer is required",
+                    "constraint": "type",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "$schema": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "id"
+                    ]
+                },
+                "id": "wrong"
+            },
+            "exception": null
+        },
+        {
+            "id": "validator-error-pointers-nested",
+            "ability": "validator.get_errors",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "items[0].price",
+                    "pointer": "/items/0/price",
+                    "message": "String value found, but a number is required",
+                    "constraint": "type",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "items": [
+                    {
+                        "price": "free"
+                    }
+                ]
+            },
+            "exception": null
+        }
+    ]
+}

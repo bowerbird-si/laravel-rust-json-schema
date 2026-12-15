@@ -1,0 +1,263 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "id": "format-date-valid",
+      "ability": "format.date_time",
+      "data": "2026-12-15",
+      "schema": { "type": "string", "format": "date" }
+    },
+    {
+      "id": "format-date-invalid-leap",
+      "ability": "format.date_time",
+      "data": "2025-02-29",
+      "schema": { "type": "string", "format": "date" }
+    },
+    {
+      "id": "format-time-normal-valid",
+      "ability": "format.date_time",
+      "data": "14:30:00",
+      "schema": { "type": "string", "format": "time" }
+    },
+    {
+      "id": "format-time-draft7-offset-valid",
+      "ability": "format.date_time",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "14:30:00Z",
+      "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "time" }
+    },
+    {
+      "id": "format-time-draft7-missing-offset-invalid",
+      "ability": "format.date_time",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "14:30:00",
+      "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "time" }
+    },
+    {
+      "id": "format-datetime-rfc3339-valid",
+      "ability": "format.date_time",
+      "data": "2026-12-15T06:00:00+01:00",
+      "schema": { "type": "string", "format": "date-time" }
+    },
+    {
+      "id": "format-datetime-rfc3339-invalid",
+      "ability": "format.date_time",
+      "data": "2026-13-40T99:00:00Z",
+      "schema": { "type": "string", "format": "date-time" }
+    },
+    {
+      "id": "format-utc-millisec-valid",
+      "ability": "format.date_time",
+      "data": "1765778400",
+      "schema": { "type": "string", "format": "utc-millisec" }
+    },
+    {
+      "id": "format-duration-draft2019-valid",
+      "ability": "format.date_time",
+      "modes": ["strict"],
+      "default_dialect": "draft2019-09",
+      "data": "P1Y2M3DT4H5M6S",
+      "schema": { "$schema": "https://json-schema.org/draft/2019-09/schema", "type": "string", "format": "duration" }
+    },
+    {
+      "id": "format-duration-draft2019-invalid",
+      "ability": "format.date_time",
+      "modes": ["strict"],
+      "default_dialect": "draft2019-09",
+      "data": "P",
+      "schema": { "$schema": "https://json-schema.org/draft/2019-09/schema", "type": "string", "format": "duration" }
+    },
+    {
+      "id": "format-email-valid",
+      "ability": "format.email_hostname",
+      "data": "user@example.com",
+      "schema": { "type": "string", "format": "email" }
+    },
+    {
+      "id": "format-email-invalid",
+      "ability": "format.email_hostname",
+      "data": "not-an-email",
+      "schema": { "type": "string", "format": "email" }
+    },
+    {
+      "id": "format-idn-email-draft7-valid",
+      "ability": "format.email_hostname",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "üser@example.test",
+      "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "idn-email" }
+    },
+    {
+      "id": "format-hostname-valid",
+      "ability": "format.email_hostname",
+      "data": "api.example.test",
+      "schema": { "type": "string", "format": "hostname" }
+    },
+    {
+      "id": "format-hostname-invalid",
+      "ability": "format.email_hostname",
+      "data": "-bad..host",
+      "schema": { "type": "string", "format": "hostname" }
+    },
+    {
+      "id": "format-idn-hostname-draft7-valid",
+      "ability": "format.email_hostname",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "bücher.example.test",
+      "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "idn-hostname" }
+    },
+    {
+      "id": "format-ipv4-valid",
+      "ability": "format.ip",
+      "data": "192.0.2.1",
+      "schema": { "type": "string", "format": "ipv4" }
+    },
+    {
+      "id": "format-ipv4-invalid",
+      "ability": "format.ip",
+      "data": "999.0.2.1",
+      "schema": { "type": "string", "format": "ipv4" }
+    },
+    {
+      "id": "format-ipv6-valid",
+      "ability": "format.ip",
+      "data": "2001:db8::1",
+      "schema": { "type": "string", "format": "ipv6" }
+    },
+    {
+      "id": "format-ipv6-invalid",
+      "ability": "format.ip",
+      "data": "2001:db8:::1",
+      "schema": { "type": "string", "format": "ipv6" }
+    },
+    {
+      "id": "format-uri-valid",
+      "ability": "format.uri",
+      "data": "https://example.test/items?page=1#top",
+      "schema": { "type": "string", "format": "uri" }
+    },
+    {
+      "id": "format-uri-invalid",
+      "ability": "format.uri",
+      "data": "/relative/path",
+      "schema": { "type": "string", "format": "uri" }
+    },
+    {
+      "id": "format-uri-reference-relative-valid",
+      "ability": "format.uri",
+      "data": "/relative/path#frag",
+      "schema": { "type": "string", "format": "uri-reference" }
+    },
+    {
+      "id": "format-iri-draft7-valid",
+      "ability": "format.uri",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "https://example.test/café",
+      "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "iri" }
+    },
+    {
+      "id": "format-iri-reference-draft7-valid",
+      "ability": "format.uri",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "café/menu#item",
+      "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "iri-reference" }
+    },
+    {
+      "id": "format-uri-template-draft7-valid",
+      "ability": "format.uri",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "https://example.test/users/{id}{?lang}",
+      "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "uri-template" }
+    },
+    {
+      "id": "format-uri-template-draft7-invalid",
+      "ability": "format.uri",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "https://example.test/users/{unclosed",
+      "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "uri-template" }
+    },
+    {
+      "id": "format-json-pointer-draft7-valid",
+      "ability": "format.pointer",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "/a~1b/c~0d/0",
+      "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "json-pointer" }
+    },
+    {
+      "id": "format-json-pointer-draft7-invalid",
+      "ability": "format.pointer",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "/bad~2escape",
+      "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "json-pointer" }
+    },
+    {
+      "id": "format-relative-json-pointer-draft7-valid",
+      "ability": "format.pointer",
+      "modes": ["strict"],
+      "default_dialect": "draft7",
+      "data": "1/foo/0",
+      "schema": { "$schema": "http://json-schema.org/draft-07/schema#", "type": "string", "format": "relative-json-pointer" }
+    },
+    {
+      "id": "format-uuid-draft2019-valid",
+      "ability": "format.uuid_regex",
+      "modes": ["strict"],
+      "default_dialect": "draft2019-09",
+      "data": "550e8400-e29b-41d4-a716-446655440000",
+      "schema": { "$schema": "https://json-schema.org/draft/2019-09/schema", "type": "string", "format": "uuid" }
+    },
+    {
+      "id": "format-uuid-draft2019-invalid",
+      "ability": "format.uuid_regex",
+      "modes": ["strict"],
+      "default_dialect": "draft2019-09",
+      "data": "not-a-uuid",
+      "schema": { "$schema": "https://json-schema.org/draft/2019-09/schema", "type": "string", "format": "uuid" }
+    },
+    {
+      "id": "format-regex-valid",
+      "ability": "format.uuid_regex",
+      "data": "^[a-z]+$",
+      "schema": { "type": "string", "format": "regex" }
+    },
+    {
+      "id": "format-regex-invalid",
+      "ability": "format.uuid_regex",
+      "data": "[unclosed",
+      "schema": { "type": "string", "format": "regex" }
+    },
+    {
+      "id": "format-legacy-color-valid",
+      "ability": "format.legacy_draft3",
+      "data": "#ff00aa",
+      "schema": { "type": "string", "format": "color" }
+    },
+    {
+      "id": "format-legacy-style-valid",
+      "ability": "format.legacy_draft3",
+      "data": "color: red; font-size: 12px;",
+      "schema": { "type": "string", "format": "style" }
+    },
+    {
+      "id": "format-legacy-phone-valid",
+      "ability": "format.legacy_draft3",
+      "data": "+555 555 0100",
+      "schema": { "type": "string", "format": "phone" }
+    },
+    {
+      "id": "format-unknown-passes",
+      "ability": "format.unknown",
+      "data": "literally anything",
+      "schema": { "type": "string", "format": "custom-unregistered-format" }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "repository": "https://github.com/json-schema-org/JSON-Schema-Test-Suite",
+  "branch": "legacy",
+  "commit": "245a45abc90190c0bff04d97e6d2b541b4bb9f12",
+  "license": "MIT",
+  "included_drafts": [
+    "draft3",
+    "draft4",
+    "draft6",
+    "draft7",
+    "draft2019-09"
+  ],
+  "includes_remotes": true
+}

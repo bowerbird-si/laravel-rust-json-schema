@@ -1,0 +1,176 @@
+{
+    "schema": 1,
+    "cases": [
+        {
+            "id": "pointer-parse-and-unescape",
+            "ability": "ref.json_pointer",
+            "filename": "http://example.test/schema.json",
+            "property_paths": [
+                "a/b",
+                "c~d",
+                "e%f"
+            ],
+            "property_path_string": "#/a~1b/c~0d/e%25f",
+            "as_string": "http://example.test/schema.json#/a~1b/c~0d/e%25f"
+        },
+        {
+            "id": "pointer-append-segments",
+            "ability": "ref.json_pointer",
+            "filename": "",
+            "property_paths": [
+                "definitions",
+                "user/name",
+                "0"
+            ],
+            "property_path_string": "#/definitions/user~1name/0",
+            "as_string": "#/definitions/user~1name/0"
+        },
+        {
+            "id": "uri-resolve-relative-path",
+            "ability": "ref.uri_resolver",
+            "resolved": "https://example.test/v1/common/types.json#/definitions/id",
+            "scheme": "https",
+            "authority": "example.test",
+            "path": "/v1/common/types.json",
+            "query": "",
+            "fragment": "/definitions/id"
+        },
+        {
+            "id": "uri-resolve-fragment-only",
+            "ability": "ref.uri_resolver",
+            "resolved": "https://example.test/schema.json#/definitions/node",
+            "scheme": "https",
+            "authority": "example.test",
+            "path": "/schema.json",
+            "query": "",
+            "fragment": "/definitions/node"
+        },
+        {
+            "id": "ref-internal-definitions-valid",
+            "ability": "ref.internal",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "count": 5
+            },
+            "exception": null
+        },
+        {
+            "id": "ref-internal-definitions-invalid",
+            "ability": "ref.internal",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "count",
+                    "pointer": "/count",
+                    "message": "Must have a minimum value greater than or equal to 1",
+                    "constraint": "minimum",
+                    "context": 1
+                }
+            ],
+            "mutated_data": {
+                "count": 0
+            },
+            "exception": null
+        },
+        {
+            "id": "ref-self-recursive-tree-valid",
+            "ability": "ref.internal",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "value": 1,
+                "child": {
+                    "value": 2
+                }
+            },
+            "exception": null
+        },
+        {
+            "id": "ref-id-anchor-draft7-valid",
+            "ability": "ref.id_and_anchor",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": "hello",
+            "exception": null
+        },
+        {
+            "id": "ref-dollar-anchor-draft2019-valid",
+            "ability": "ref.id_and_anchor",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": 42,
+            "exception": null
+        },
+        {
+            "id": "ref-siblings-ignored-in-draft7",
+            "ability": "draft.draft7",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": 1,
+            "exception": null
+        },
+        {
+            "id": "ref-siblings-evaluated-in-draft2019",
+            "ability": "draft.draft2019_09",
+            "valid": false,
+            "error_mask": 1,
+            "num_errors": 1,
+            "errors": [
+                {
+                    "property": "",
+                    "pointer": "",
+                    "message": "Must have a minimum value greater than or equal to 100",
+                    "constraint": "minimum",
+                    "context": 1
+                }
+            ],
+            "mutated_data": 1,
+            "exception": null
+        },
+        {
+            "id": "ref-predefined-storage-external-valid",
+            "ability": "ref.schema_storage",
+            "valid": true,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": {
+                "contact": "dev@example.test"
+            },
+            "exception": null
+        },
+        {
+            "id": "ref-cycle-direct-throws",
+            "ability": "ref.cycle_detection",
+            "valid": false,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": "anything",
+            "exception": "UnresolvableJsonPointerException"
+        },
+        {
+            "id": "ref-unresolvable-pointer-throws",
+            "ability": "ref.schema_storage",
+            "valid": false,
+            "error_mask": 0,
+            "num_errors": 0,
+            "errors": [],
+            "mutated_data": "anything",
+            "exception": "UnresolvableJsonPointerException"
+        }
+    ]
+}

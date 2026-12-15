@@ -5,37 +5,395 @@ schema = 1
 [upstream]
 package = "justinrainbow/json-schema"
 version = "6.16.0"
-commit = "17a3a7903640817c1a4878d7c71c0221f9b5de97"     # the full commit SHA of that release
+commit = "17a3a7903640817c1a4878d7c71c0221f9b5de97"
 license = "MIT"
 url = "https://github.com/jsonrainbow/json-schema"
 
 [environment]
 # The normative PHP environment, pinned by digest. Fixtures generated elsewhere are not committed.
-image = "dunglas/frankenphp:1.13.1-php8.4-bookworm@sha256:433c1d21d37e256069cd65fbb475cc0d2f75240e49a20584712bbe155b033814"
-php = "8.4"
+image = "dunglas/frankenphp:1.13.1-php8.5-bookworm@sha256:0e36938ef0ec00d872c1cbadecf3fdcea15e445b9d86e0f2fc8ab07ed17686de"
+php = "8.5"
 
 [environment.packages]
 "justinrainbow/json-schema" = "6.16.0"
+"marc-mabe/php-enum" = "v4.7.2"
 
 [regenerate]
-setup = "install-php-extensions @composer >/dev/null"
+setup = "install-php-extensions intl @composer >/dev/null"
 command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 0
+count = 129
 source = "self"
 
 [parity]
 level = "partial"
 verified = 2026-12-15
 
-# One row per upstream ability, all `planned` at first. Mark at least one row core = true.
-# A covered ability names specific tests or cases, for example:
-# tests = ["tests/limit.rs::multibyte_ellipsis", "conformance/cases/str.json#limit-multibyte"]
-# See the php-parity skill.
+# ---------------------------------------------------------------------------
+# Validator API
+# ---------------------------------------------------------------------------
+
 [[ability]]
-id = "example"
-upstream = "Replace with the first ability of justinrainbow/json-schema"
+id = "validator.validate"
+upstream = "Validator::validate(&$value, $schema = null, ?int $checkMode = null)"
 status = "planned"
 core = true
+
+[[ability]]
+id = "validator.is_valid"
+upstream = "Validator::isValid()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "validator.get_errors"
+upstream = "Validator::getErrors(int $errorContext = Validator::ERROR_ALL)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "validator.num_errors"
+upstream = "Validator::numErrors(int $errorContext = Validator::ERROR_ALL)"
+status = "planned"
+
+[[ability]]
+id = "validator.get_error_mask"
+upstream = "Validator::getErrorMask()"
+status = "planned"
+
+[[ability]]
+id = "validator.reset"
+upstream = "Validator::reset()"
+status = "planned"
+
+[[ability]]
+id = "validator.check"
+upstream = "Validator::check($value, $schema)"
+status = "planned"
+
+[[ability]]
+id = "validator.coerce"
+upstream = "Validator::coerce(&$value, $schema)"
+status = "planned"
+
+[[ability]]
+id = "validator.boolean_schema"
+upstream = "Boolean schemas true and false"
+status = "planned"
+core = true
+
+[[ability]]
+id = "validator.inline_schema"
+upstream = "Inline $schema property on data when schema argument is omitted"
+status = "planned"
+
+# ---------------------------------------------------------------------------
+# Check modes
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "mode.normal"
+upstream = "Constraint::CHECK_MODE_NORMAL"
+status = "planned"
+core = true
+
+[[ability]]
+id = "mode.type_cast"
+upstream = "Constraint::CHECK_MODE_TYPE_CAST"
+status = "planned"
+
+[[ability]]
+id = "mode.coerce_types"
+upstream = "Constraint::CHECK_MODE_COERCE_TYPES"
+status = "planned"
+core = true
+
+[[ability]]
+id = "mode.early_coerce"
+upstream = "Constraint::CHECK_MODE_EARLY_COERCE"
+status = "planned"
+
+[[ability]]
+id = "mode.apply_defaults"
+upstream = "Constraint::CHECK_MODE_APPLY_DEFAULTS"
+status = "planned"
+core = true
+
+[[ability]]
+id = "mode.only_required_defaults"
+upstream = "Constraint::CHECK_MODE_ONLY_REQUIRED_DEFAULTS"
+status = "planned"
+
+[[ability]]
+id = "mode.exceptions"
+upstream = "Constraint::CHECK_MODE_EXCEPTIONS"
+status = "planned"
+
+[[ability]]
+id = "mode.disable_format"
+upstream = "Constraint::CHECK_MODE_DISABLE_FORMAT"
+status = "planned"
+
+[[ability]]
+id = "mode.validate_schema"
+upstream = "Constraint::CHECK_MODE_VALIDATE_SCHEMA"
+status = "planned"
+
+[[ability]]
+id = "mode.strict"
+upstream = "Constraint::CHECK_MODE_STRICT"
+status = "planned"
+core = true
+
+# ---------------------------------------------------------------------------
+# Drafts and dialects
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "draft.draft3"
+upstream = "DraftIdentifiers::DRAFT_3 (draft-03)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "draft.draft4"
+upstream = "DraftIdentifiers::DRAFT_4 (draft-04)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "draft.draft6"
+upstream = "DraftIdentifiers::DRAFT_6 (draft-06)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "draft.draft7"
+upstream = "DraftIdentifiers::DRAFT_7 (draft-07)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "draft.draft2019_09"
+upstream = "DraftIdentifiers::DRAFT_2019_09 (draft 2019-09)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "draft.default_dialect"
+upstream = "Factory::setDefaultDialect() / Factory::getDefaultDialect()"
+status = "planned"
+
+# ---------------------------------------------------------------------------
+# Validation keywords
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "keyword.type"
+upstream = "type (single, union array, Draft-03 any and inline schema)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "keyword.enum"
+upstream = "enum"
+status = "planned"
+core = true
+
+[[ability]]
+id = "keyword.const"
+upstream = "const"
+status = "planned"
+core = true
+
+[[ability]]
+id = "keyword.number_bounds"
+upstream = "minimum, maximum, exclusiveMinimum, exclusiveMaximum"
+status = "planned"
+core = true
+
+[[ability]]
+id = "keyword.multiple_of"
+upstream = "multipleOf and Draft-03 divisibleBy"
+status = "planned"
+core = true
+
+[[ability]]
+id = "keyword.string_length"
+upstream = "minLength, maxLength (Unicode scalar value count)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "keyword.pattern"
+upstream = "pattern (ECMA-262 regular expression matching)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "keyword.array_items"
+upstream = "items (schema and tuple) and additionalItems"
+status = "planned"
+core = true
+
+[[ability]]
+id = "keyword.array_bounds"
+upstream = "minItems, maxItems, uniqueItems"
+status = "planned"
+core = true
+
+[[ability]]
+id = "keyword.array_contains"
+upstream = "contains, minContains, maxContains"
+status = "planned"
+
+[[ability]]
+id = "keyword.object_properties"
+upstream = "properties, patternProperties, additionalProperties"
+status = "planned"
+core = true
+
+[[ability]]
+id = "keyword.object_required"
+upstream = "required (Draft-04+ array and Draft-03 boolean)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "keyword.object_bounds"
+upstream = "minProperties, maxProperties, propertyNames"
+status = "planned"
+
+[[ability]]
+id = "keyword.dependencies"
+upstream = "dependencies, requires, dependentRequired, dependentSchemas"
+status = "planned"
+
+[[ability]]
+id = "keyword.combinators"
+upstream = "allOf, anyOf, oneOf, not"
+status = "planned"
+core = true
+
+[[ability]]
+id = "keyword.conditional"
+upstream = "if, then, else"
+status = "planned"
+
+[[ability]]
+id = "keyword.extends_disallow"
+upstream = "Draft-03 extends and disallow"
+status = "planned"
+
+[[ability]]
+id = "keyword.content"
+upstream = "contentEncoding and contentMediaType"
+status = "planned"
+
+[[ability]]
+id = "keyword.unevaluated"
+upstream = "unevaluatedProperties and unevaluatedItems"
+status = "planned"
+
+# ---------------------------------------------------------------------------
+# References, pointers, and storage
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "ref.json_pointer"
+upstream = "JsonPointer (RFC 6901 parse, unescape, append, property path)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "ref.internal"
+upstream = "Internal $ref resolution (#, #/definitions/..., #/$defs/...)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "ref.id_and_anchor"
+upstream = "id, $id, base URI scoping, plain-name anchors, $anchor"
+status = "planned"
+core = true
+
+[[ability]]
+id = "ref.schema_storage"
+upstream = "SchemaStorage::addSchema(), getSchema(), resolveRef(), PredefinedArray"
+status = "planned"
+core = true
+
+[[ability]]
+id = "ref.uri_resolver"
+upstream = "UriResolver::resolve(), parse(), generate(), isValid()"
+status = "planned"
+
+[[ability]]
+id = "ref.cycle_detection"
+upstream = "Cyclic $ref detection (UnresolvableJsonPointerException)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "ref.remote_retrieval"
+upstream = "Automatic remote HTTP/HTTPS and file:// retrieval in UriRetriever (Curl, FileGetContents)"
+status = "planned"
+
+# ---------------------------------------------------------------------------
+# Format assertions
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "format.date_time"
+upstream = "format: date, time, date-time, utc-millisec, duration"
+status = "planned"
+core = true
+
+[[ability]]
+id = "format.email_hostname"
+upstream = "format: email, idn-email, hostname, host-name, idn-hostname"
+status = "planned"
+core = true
+
+[[ability]]
+id = "format.ip"
+upstream = "format: ipv4, ip-address, ipv6"
+status = "planned"
+core = true
+
+[[ability]]
+id = "format.uri"
+upstream = "format: uri, uri-reference, uriref, iri, iri-reference, uri-template"
+status = "planned"
+core = true
+
+[[ability]]
+id = "format.pointer"
+upstream = "format: json-pointer, relative-json-pointer"
+status = "planned"
+
+[[ability]]
+id = "format.uuid_regex"
+upstream = "format: uuid, regex"
+status = "planned"
+
+[[ability]]
+id = "format.legacy_draft3"
+upstream = "format: color, style, phone"
+status = "planned"
+
+[[ability]]
+id = "format.unknown"
+upstream = "Unknown format names succeed without error"
+status = "planned"
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "cli.validate_json"
+upstream = "bin/validate-json CLI binary"
+status = "planned"
