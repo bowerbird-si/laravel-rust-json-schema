@@ -5,7 +5,7 @@ Install `laravel-rust-json-schema`, validate a JSON payload with type coercion, 
 ## Prerequisites
 
 - Rust 1.99 or newer (edition 2024).
-- Laravel for Rust 0.3 when using the adapter crate (`laravel-rust-json-schema`). Use `laravel-rust-json-schema-core` directly if you do not use Laravel for Rust.
+- Laravel for Rust 0.4 when using the adapter crate (`laravel-rust-json-schema`). Use `laravel-rust-json-schema-core` directly if you do not use Laravel for Rust.
 
 ## Installation
 

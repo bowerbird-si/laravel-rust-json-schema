@@ -6,14 +6,14 @@
 
 Rust port of [`justinrainbow/json-schema`](https://github.com/jsonrainbow/json-schema): JSON Schema validation for drafts 3, 4, 6, 7, and 2019-09 with `$ref` resolution, format assertions, and type coercion.
 
-Validates JSON documents in both a framework-free core crate (`laravel-rust-json-schema-core`) and a Laravel for Rust 0.3 adapter (`laravel-rust-json-schema`). Tested against 138 PHP-generated fixtures and 7,125 cases from the official JSON Schema Test Suite (`json-schema-org/JSON-Schema-Test-Suite`, MIT); Draft 2019-09 `$recursiveRef`, `$recursiveAnchor`, and required `$vocabulary` are unsupported and fail closed in strict mode (matching `justinrainbow/json-schema` 6.16.0's unsupported scope).
+Validates JSON documents in both a framework-free core crate (`laravel-rust-json-schema-core`) and a Laravel for Rust 0.4 adapter (`laravel-rust-json-schema`). Tested against 138 PHP-generated fixtures and 7,125 cases from the official JSON Schema Test Suite (`json-schema-org/JSON-Schema-Test-Suite`, MIT); Draft 2019-09 `$recursiveRef`, `$recursiveAnchor`, and required `$vocabulary` are unsupported and fail closed in strict mode (matching `justinrainbow/json-schema` 6.16.0's unsupported scope).
 
 ## Quick start
 
 ```toml
 [dependencies]
-laravel-rust = { version = "0.3", default-features = false }
-laravel-rust-json-schema = "0.1"
+laravel-rust = { version = "0.4", default-features = false }
+laravel-rust-json-schema = "0.2"
 serde_json = "1.0.157"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
@@ -99,7 +99,7 @@ See the [Getting started](docs/getting-started.md), [Configuration](docs/configu
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-json-schema` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
+| `laravel-rust-json-schema` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
 | `laravel-rust-json-schema-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 
