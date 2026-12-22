@@ -16,7 +16,7 @@ authors.workspace = true
 
 [dependencies]
 laravel-rust.workspace = true
-laravel-rust-json-schema-core = { version = "0.2.0", path = "../laravel-rust-json-schema-core" }
+laravel-rust-json-schema-core = { version = "0.3.0", path = "../laravel-rust-json-schema-core" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

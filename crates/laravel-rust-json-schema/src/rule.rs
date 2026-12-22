@@ -286,7 +286,7 @@ fn resolve_service() -> impl Future<Output = Result<Option<JsonSchemaService>, &
     async move {
         match resolution.await {
             Ok(service) => Ok(Some((*service).clone())),
-            // Laravel 0.3 attributes a missing binding to the resolve call site.
+            // Laravel 0.5 attributes a missing binding to the resolve call site.
             // A factory error retains the location where that error originated.
             Err(error) if error.location() == Some(caller) => Ok(None),
             Err(_) => Err("service_unavailable"),

@@ -19,7 +19,7 @@ title = "Type coercion and defaults"
 text = "Matches PHP CHECK_MODE_COERCE_TYPES, CHECK_MODE_EARLY_COERCE, CHECK_MODE_APPLY_DEFAULTS, and CHECK_MODE_ONLY_REQUIRED_DEFAULTS."
 
 [[feature]]
-title = "Laravel 0.3 validation rule"
+title = "Laravel 0.5 validation rule"
 text = "Ships JsonSchemaServiceProvider, JsonSchemaConfig, JsonSchemaService, and the JsonSchema validation rule for inline or pre-registered schemas."
 
 [[feature]]
